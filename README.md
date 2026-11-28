@@ -49,7 +49,7 @@ flutter pub get
 flutter run
 ```
 
-On Android, `flutter run` uses the default `dev` flavor. iOS builds target **iOS 15 or newer** and use Swift Package Manager. iOS development requires macOS and Xcode; the repository includes `Dienstplan-Dev` and `Dienstplan-Prod` schemes. See the [iOS configuration guide](docs/ios_xcode_configuration.md) for setup.
+On Android, `flutter run` uses the default `dev` flavor. iOS builds target **iOS 15 or newer** and use Swift Package Manager. CI uses **Xcode 27.2** on the Apple silicon `xcode-27` runner and verifies that both Xcode and the iPhoneOS SDK are version 27 or newer before building. iOS development requires macOS and Xcode; the repository includes `Dienstplan-Dev` and `Dienstplan-Prod` schemes. See the [iOS configuration guide](docs/ios_xcode_configuration.md) for setup.
 
 Production APKs require release signing. The [Android release workflow](.github/workflows/android-release.yml) shows the required keystore and signing setup. Once configured:
 
