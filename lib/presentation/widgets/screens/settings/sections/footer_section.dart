@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:dienstplan/presentation/widgets/common/developer_brand_link.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:dienstplan/core/constants/glass_tokens.dart';
-import 'package:dienstplan/core/utils/app_info.dart';
 import 'package:dienstplan/core/routing/app_router.dart';
 import 'package:dienstplan/core/l10n/app_localizations.dart';
 
@@ -22,40 +22,17 @@ class _SettingsFooterState extends State<SettingsFooter> {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final TextStyle? footerStyle = Theme.of(context).textTheme.bodySmall
         ?.copyWith(color: colorScheme.onSurfaceVariant);
-    return GestureDetector(
-      onTap: _handleFooterTap,
-      behavior: HitTestBehavior.opaque,
-      child: Semantics(
-        label: AppInfo.appLegalese,
-        child: ExcludeSemantics(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(AppInfo.appLegalese, style: footerStyle),
-              const SizedBox(height: glassSpacingXs),
-              FutureBuilder<String>(
-                future: AppInfo.fullVersion,
-                builder: (context, snapshot) {
-                  if (snapshot.hasData) {
-                    return Text(snapshot.data!, style: footerStyle);
-                  }
-                  return Container(
-                    width: 80,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(glassSpacingXs + 2),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: glassSpacingSm),
-              Text(l10n.weLoveOss, style: footerStyle),
-            ],
-          ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const DeveloperBrandLink(compact: true),
+        const SizedBox(height: glassSpacingSm),
+        GestureDetector(
+          onTap: _handleFooterTap,
+          behavior: HitTestBehavior.opaque,
+          child: Text(l10n.weLoveOss, style: footerStyle),
         ),
-      ),
+      ],
     );
   }
 

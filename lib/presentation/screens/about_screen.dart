@@ -8,6 +8,7 @@ import 'package:dienstplan/presentation/widgets/common/cards/navigation_card.dar
 import 'package:dienstplan/presentation/widgets/common/glass_screen_scaffold.dart';
 import 'package:dienstplan/presentation/widgets/screens/settings/settings_section.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:dienstplan/presentation/widgets/common/developer_brand_link.dart';
 
 @RoutePage()
 class AboutScreen extends StatelessWidget {
@@ -57,20 +58,10 @@ class AboutScreen extends StatelessWidget {
                 future: AppInfo.fullVersion,
                 builder: (context, snapshot) {
                   if (snapshot.hasData) {
-                    return Column(
-                      children: [
-                        Text(
-                          AppInfo.appLegalese,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: subtle),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          snapshot.data!,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: subtle),
-                        ),
-                      ],
+                    return Text(
+                      snapshot.data!,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: subtle),
                     );
                   }
                   return Container(
@@ -87,6 +78,8 @@ class AboutScreen extends StatelessWidget {
                   );
                 },
               ),
+              const SizedBox(height: 16),
+              const DeveloperBrandLink(),
             ],
           ),
         ),
