@@ -4,6 +4,40 @@ import 'package:dienstplan/domain/models/release_notes.dart';
 // Maintenance stays in history; only features and important fixes trigger a summary.
 const appReleaseNotes = <AppReleaseNotes>[
   AppReleaseNotes(
+    version: '0.21.0',
+    changes: [
+      ReleaseChange(
+        id: 'scelus-developer-link',
+        title: 'Scelus direkt erreichen',
+        description:
+            'In den Einstellungen und unter „Über“ findest du jetzt das '
+            'Scelus-Logo mit einem direkten Link zur Entwickler-Website. '
+            'Unter „Über“ steht die App-Version direkt beim App-Namen.',
+        importance: ReleaseImportance.feature,
+      ),
+      ReleaseChange(
+        id: 'settings-page-transitions',
+        title: 'Flüssiger durch die Einstellungen',
+        description:
+            'Einheitliche Übergänge begleiten den Wechsel zwischen den '
+            'Einstellungsseiten. Auch die Zurück-Gesten funktionieren '
+            'flüssiger. Eingaben bleiben beim Seitenwechsel erhalten, '
+            'und die Einstellung für reduzierte Bewegung wird berücksichtigt.',
+        importance: ReleaseImportance.fix,
+      ),
+      ReleaseChange(
+        id: 'setup-selection-scrolling',
+        title: 'Mehr Übersicht bei der Einrichtung',
+        description:
+            'Bei der Auswahl von Dienstplan und Dienstgruppe scrollt nur die '
+            'Liste. Überschriften und Buttons bleiben stehen. Das gilt auch '
+            'für die Partnerauswahl. Kompaktere Abstände schaffen mehr Platz '
+            'für die Auswahl.',
+        importance: ReleaseImportance.fix,
+      ),
+    ],
+  ),
+  AppReleaseNotes(
     version: '0.20.0',
     changes: [
       ReleaseChange(

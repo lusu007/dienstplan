@@ -28,41 +28,57 @@ class PartnerDutyGroupStepComponent extends StatelessWidget {
 
     final dutyGroups = selectedPartnerConfig!.dutyGroups;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StepHeader(
-          title: l10n.partnerDutyGroup,
-          description: l10n.selectPartnerDutyGroupMessage,
-        ),
-        ScrollFadeMask(
-          child: dutyGroups.isEmpty
-              ? _buildEmptyState(context)
-              : SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: scrollController,
-                  padding: const EdgeInsets.only(top: 12, bottom: 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: dutyGroups
-                        .map(
-                          (group) => DutyGroupCard(
-                            dutyGroupName: group.name,
-                            isSelected: selectedPartnerDutyGroup == group.name,
-                            onTap: () {
-                              onPartnerDutyGroupChanged(
-                                selectedPartnerDutyGroup == group.name
-                                    ? null
-                                    : group.name,
-                              );
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+            child: SingleChildScrollView(
+              primary: false,
+              child: StepHeader(
+                title: l10n.partnerDutyGroup,
+                description: l10n.selectPartnerDutyGroupMessage,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ScrollFadeMask(
+              child: dutyGroups.isEmpty
+                  ? SingleChildScrollView(
+                      controller: scrollController,
+                      child: _buildEmptyState(context),
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.only(
+                        top: glassSpacingSm,
+                        bottom: glassSpacingMd,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: dutyGroups
+                            .map(
+                              (group) => DutyGroupCard(
+                                dutyGroupName: group.name,
+                                isSelected:
+                                    selectedPartnerDutyGroup == group.name,
+                                onTap: () {
+                                  onPartnerDutyGroupChanged(
+                                    selectedPartnerDutyGroup == group.name
+                                        ? null
+                                        : group.name,
+                                  );
+                                },
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
