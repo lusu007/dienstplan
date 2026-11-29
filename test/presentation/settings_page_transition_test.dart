@@ -1,396 +1,268 @@
 import '../support/app_test_builder.dart';
 
 import 'package:dienstplan/presentation/widgets/common/settings_page_transition.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as liquid;
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _foreground = ValueKey('foreground');
+
+Widget _page(String title, {Widget? content}) => Scaffold(
+  body: Builder(
+    builder: (context) => SettingsPageMotionScope.wrap(
+      context,
+      SizedBox.expand(
+        key: ValueKey(title),
+        child: Column(children: [Text(title), ?content]),
+      ),
+    ),
+  ),
+);
+
+PageRoute<void> _route(Widget child) => PageRouteBuilder<void>(
+  transitionDuration: const Duration(milliseconds: 240),
+  reverseTransitionDuration: const Duration(milliseconds: 200),
+  pageBuilder: (_, _, _) => child,
+  transitionsBuilder: SettingsPageTransition.buildTransition,
+);
 
 void main() {
-  testWidgets('foreground enters after the route has already become opaque', (
+  testWidgets('a completed route has no delayed entrance animation', (
     tester,
   ) async {
-    final primary = AnimationController(vsync: tester, value: 1);
-    final secondary = AnimationController(vsync: tester);
     await tester.pumpWidget(
       MaterialApp(
         builder: appTestBuilder(),
         home: SettingsPageTransition(
-          animation: primary,
-          secondaryAnimation: secondary,
-          child: Builder(
-            builder: (context) => SettingsPageMotionScope.wrap(
-              context,
-              Scaffold(
-                body: SettingsPageMotionScope.fadeTitle(
-                  context,
-                  const Text('Title'),
-                ),
-              ),
-            ),
-          ),
+          animation: kAlwaysCompleteAnimation,
+          secondaryAnimation: kAlwaysDismissedAnimation,
+          child: _page('Ready'),
         ),
       ),
     );
-    expect(
-      tester
-          .widget<SlideTransition>(find.byType(SlideTransition).last)
-          .position
-          .value
-          .dx,
-      closeTo(.12, .001),
-    );
-    await tester.pump(const Duration(milliseconds: 135));
-    final halfway = tester
-        .widget<SlideTransition>(find.byType(SlideTransition).last)
-        .position
-        .value
-        .dx;
-    expect(halfway, greaterThan(0));
-    expect(halfway, lessThan(.12));
-    await tester.pump(const Duration(milliseconds: 135));
-    expect(
-      tester
-          .widget<SlideTransition>(find.byType(SlideTransition).last)
-          .position
-          .value,
-      Offset.zero,
-    );
-    expect(
-      tester
-          .widget<FadeTransition>(find.byType(FadeTransition).last)
-          .opacity
-          .value,
-      1,
-    );
-    await tester.pumpWidget(const SizedBox());
-    primary.dispose();
-    secondary.dispose();
+    expect(tester.getTopLeft(find.byKey(const ValueKey('Ready'))).dx, 0);
+    expect(tester.binding.transientCallbackCount, 0);
   });
 
-  testWidgets(
-    'back gesture follows progress directly and cancellation restores the page',
-    (tester) async {
-      final primary = AnimationController(vsync: tester, value: 1);
-      final secondary = AnimationController(vsync: tester);
+  for (final direction in TextDirection.values) {
+    testWidgets('foreground motion is bounded in pixels in $direction', (
+      tester,
+    ) async {
+      final progress = ValueNotifier<double>(0);
+      addTearDown(progress.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          builder: appTestBuilder(),
-          home: SettingsPageTransition(
-            animation: primary,
-            secondaryAnimation: secondary,
-            child: Builder(
-              builder: (context) => SettingsPageMotionScope.wrap(
-                context,
-                Scaffold(
-                  body: SettingsPageMotionScope.fadeTitle(
-                    context,
-                    const Text('Settings'),
-                  ),
-                ),
-              ),
-            ),
+          builder: appTestBuilder(
+            builder: (_, child) =>
+                Directionality(textDirection: direction, child: child!),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 270));
-      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-      navigator.didStartUserGesture();
-      primary.value = .5;
-      await tester.pump();
-      final slide = tester.widget<SlideTransition>(
-        find.byType(SlideTransition, skipOffstage: false).last,
-      );
-      expect(slide.position.value.dx, closeTo(.06, .001));
-      expect(
-        tester
-            .widget<FadeTransition>(find.byType(FadeTransition).last)
-            .opacity
-            .value,
-        closeTo(.5, .001),
-      );
-      primary.value = 1;
-      navigator.didStopUserGesture();
-      await tester.pump();
-      expect(
-        tester
-            .widget<SlideTransition>(
-              find.byType(SlideTransition, skipOffstage: false).last,
-            )
-            .position
-            .value,
-        Offset.zero,
-      );
-      await tester.pumpWidget(const SizedBox());
-      primary.dispose();
-      secondary.dispose();
-    },
-  );
-
-  testWidgets('normal back motion visibly responds in its first 40ms', (
-    tester,
-  ) async {
-    final primary = AnimationController(
-      vsync: tester,
-      value: 1,
-      duration: const Duration(milliseconds: 270),
-    );
-    final secondary = AnimationController(vsync: tester);
-    addTearDown(() {
-      primary.dispose();
-      secondary.dispose();
-    });
-    try {
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: appTestBuilder(),
-          home: SettingsPageTransition(
-            animation: primary,
-            secondaryAnimation: secondary,
-            child: Builder(
-              builder: (context) => SettingsPageMotionScope.wrap(
-                context,
-                Scaffold(
-                  body: SettingsPageMotionScope.fadeTitle(
-                    context,
-                    const Text('Category'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      primary.reverse();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 40));
-      final slide = tester.widget<SlideTransition>(
-        find.byType(SlideTransition).last,
-      );
-      final fade = tester.widget<FadeTransition>(
-        find.byType(FadeTransition).last,
-      );
-      expect(slide.position.value.dx, greaterThan(.02));
-      expect(fade.opacity.value, lessThan(.8));
-    } finally {
-      primary.stop();
-      secondary.stop();
-      await tester.pumpWidget(const SizedBox());
-    }
-  });
-
-  testWidgets(
-    'Back during entrance preserves the currently visible position and opacity',
-    (tester) async {
-      final primary = AnimationController(
-        vsync: tester,
-        value: 1,
-        duration: const Duration(milliseconds: 160),
-      );
-      final secondary = AnimationController(vsync: tester);
-      addTearDown(() {
-        primary.dispose();
-        secondary.dispose();
-      });
-      try {
-        await tester.pumpWidget(
-          MaterialApp(
-            builder: appTestBuilder(),
-            home: SettingsPageTransition(
-              animation: primary,
-              secondaryAnimation: secondary,
+          home: ValueListenableBuilder<double>(
+            valueListenable: progress,
+            builder: (_, value, _) => SettingsPageTransition(
+              animation: AlwaysStoppedAnimation(value),
+              secondaryAnimation: kAlwaysDismissedAnimation,
               child: Builder(
                 builder: (context) => SettingsPageMotionScope.wrap(
                   context,
-                  Scaffold(
-                    body: SettingsPageMotionScope.fadeTitle(
-                      context,
-                      const Text('Category'),
-                    ),
-                  ),
+                  const SizedBox.expand(key: _foreground),
                 ),
               ),
             ),
           ),
-        );
-        await tester.pump(const Duration(milliseconds: 135));
-        final beforePosition = tester
-            .widget<SlideTransition>(find.byType(SlideTransition).last)
-            .position
-            .value
-            .dx;
-        final beforeOpacity = tester
-            .widget<FadeTransition>(find.byType(FadeTransition).last)
-            .opacity
-            .value;
-        expect(beforePosition, greaterThan(0));
-        expect(beforeOpacity, inExclusiveRange(0, 1));
-        primary.reverse();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 1));
-        expect(
-          tester
-              .widget<SlideTransition>(find.byType(SlideTransition).last)
-              .position
-              .value
-              .dx,
-          closeTo(beforePosition, .005),
-        );
-        expect(
-          tester
-              .widget<FadeTransition>(find.byType(FadeTransition).last)
-              .opacity
-              .value,
-          closeTo(beforeOpacity, .04),
-        );
-        await tester.pump(const Duration(milliseconds: 40));
-        expect(
-          tester
-              .widget<SlideTransition>(find.byType(SlideTransition).last)
-              .position
-              .value
-              .dx,
-          greaterThan(beforePosition),
-        );
-      } finally {
-        primary.stop();
-        secondary.stop();
-        await tester.pumpWidget(const SizedBox());
-      }
+        ),
+      );
+      final sign = direction == TextDirection.rtl ? -1 : 1;
+      expect(tester.getTopLeft(find.byKey(_foreground)).dx, sign * 24);
+      progress.value = .5;
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.byKey(_foreground)).dx.abs(),
+        inExclusiveRange(0, 24),
+      );
+      progress.value = 1;
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(_foreground)).dx, 0);
+    });
+  }
+
+  testWidgets(
+    'push and pop keep the destination painted and retain form state',
+    (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          builder: appTestBuilder(),
+          home: const Scaffold(body: Text('Calendar')),
+        ),
+      );
+      navigator.currentState!.push(
+        _route(_page('Overview', content: const TextField())),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Retained');
+      final field = tester.state(find.byType(TextField));
+      navigator.currentState!.push(_route(_page('Category')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Retained'), findsOneWidget);
+      final fades = tester.widgetList<FadeTransition>(
+        find.byType(FadeTransition),
+      );
+      expect(
+        fades.any((fade) => fade.opacity.value > 0 && fade.opacity.value < 1),
+        isTrue,
+      );
+      // A painted preview must not accept input or contribute duplicate semantics.
+      final preview = find.ancestor(
+        of: find.byType(TextField),
+        matching: find.byType(IgnorePointer),
+      );
+      expect(
+        tester.widgetList<IgnorePointer>(preview).any((w) => w.ignoring),
+        isTrue,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Retained'), findsNothing);
+      navigator.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(find.text('Retained'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(identical(tester.state(find.byType(TextField)), field), isTrue);
+      expect(find.text('Retained'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'settings retain form state and stable glass quality during push/pop',
-    (tester) async {
-      final primary = AnimationController(vsync: tester, value: 1);
-      final secondary = AnimationController(vsync: tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: appTestBuilder(
-            builder: (_, child) => liquid.GlassTheme(
-              data: const liquid.GlassThemeData(
-                light: liquid.GlassThemeVariant(
-                  quality: liquid.GlassQuality.standard,
-                ),
-                dark: liquid.GlassThemeVariant(
-                  quality: liquid.GlassQuality.standard,
-                ),
-              ),
-              child: child!,
-            ),
-          ),
-          home: SettingsPageTransition(
-            animation: primary,
-            secondaryAnimation: secondary,
-            child: Builder(
-              builder: (context) => SettingsPageMotionScope.wrap(
-                context,
-                const Scaffold(body: TextField()),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 270));
-      final fieldState = tester.state(
-        find.byType(TextField, skipOffstage: false),
-      );
-      await tester.enterText(
-        find.byType(TextField, skipOffstage: false),
-        'Retained',
-      );
-      void expectStablePage() {
-        expect(
-          identical(
-            tester.state(find.byType(TextField, skipOffstage: false)),
-            fieldState,
-          ),
-          isTrue,
-        );
-        expect(find.text('Retained', skipOffstage: false), findsOneWidget);
-        final glass = tester.widget<liquid.GlassTheme>(
-          find.byType(liquid.GlassTheme, skipOffstage: false).last,
-        );
-        expect(glass.data.light.quality, liquid.GlassQuality.standard);
-        expect(glass.data.dark.quality, liquid.GlassQuality.standard);
-      }
+  testWidgets('back during entrance reverses from the visible position', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        builder: appTestBuilder(),
+        home: const SizedBox(),
+      ),
+    );
+    navigator.currentState!.push(_route(_page('Category')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final before = tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx;
+    navigator.currentState!.pop();
+    await tester.pump();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx,
+      closeTo(before, .01),
+    );
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx,
+      greaterThan(before),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Category'), findsNothing);
+  });
 
-      expectStablePage();
-      primary.value = .5;
-      await tester.pump();
-      expectStablePage();
-      primary.value = 1;
-      secondary.value = .5;
-      await tester.pump();
-      expectStablePage();
-      expect(
-        tester
-            .widget<SlideTransition>(
-              find.byType(SlideTransition, skipOffstage: false).last,
-            )
-            .position
-            .value
-            .dx,
-        lessThan(0),
-      );
-      secondary.value = 0;
-      await tester.pump();
-      expectStablePage();
-      await tester.pumpWidget(const SizedBox());
-      primary.dispose();
-      secondary.dispose();
-    },
-  );
-  testWidgets(
-    'reduced motion uses live content without translation or fading',
-    (tester) async {
-      final primary = AnimationController(vsync: tester, value: .5);
-      final secondary = AnimationController(vsync: tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          builder: appTestBuilder(
-            builder: (_, child) => MediaQuery(
-              data: const MediaQueryData(disableAnimations: true),
-              child: child!,
-            ),
-          ),
-          home: SettingsPageTransition(
-            animation: primary,
-            secondaryAnimation: secondary,
-            child: Builder(
-              builder: (context) => SettingsPageMotionScope.wrap(
-                context,
-                Scaffold(
-                  body: SettingsPageMotionScope.fadeTitle(
-                    context,
-                    const Text('Settings'),
-                  ),
-                ),
-              ),
-            ),
+  testWidgets('iOS edge back can be cancelled and then committed', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        builder: appTestBuilder(),
+        home: const Scaffold(body: Text('Calendar')),
+      ),
+    );
+    navigator.currentState!.push(_route(_page('Overview')));
+    await tester.pumpAndSettle();
+    navigator.currentState!.push(_route(_page('Category')));
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(const Offset(1, 200));
+    await gesture.moveBy(const Offset(150, 0));
+    await tester.pump();
+    expect(navigator.currentState!.userGestureInProgress, isTrue);
+    expect(find.text('Overview'), findsOneWidget);
+    final during = tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx;
+    expect(during, greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 500));
+    await gesture.up();
+    await tester.pump();
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx,
+      closeTo(during, .01),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byKey(const ValueKey('Category'))).dx, 0);
+    await tester.dragFrom(const Offset(1, 200), const Offset(700, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Category'), findsNothing);
+    expect(find.text('Overview'), findsOneWidget);
+  });
+
+  testWidgets('reduced motion reveals the previous page immediately on Back', (
+    tester,
+  ) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        builder: appTestBuilder(
+          builder: (_, child) => MediaQuery(
+            data: MediaQueryData.fromView(tester.view)
+                .copyWith(disableAnimations: true),
+            child: child!,
           ),
         ),
-      );
-      expect(find.text('Settings'), findsOneWidget);
-      expect(tester.binding.transientCallbackCount, 0);
-      expect(
-        find.descendant(
-          of: find.byType(SettingsPageTransition),
-          matching: find.byType(FadeTransition),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(SettingsPageTransition),
-          matching: find.byType(SlideTransition),
-        ),
-        findsNothing,
-      );
-      await tester.pumpWidget(const SizedBox());
-      primary.dispose();
-      secondary.dispose();
-    },
-  );
+        home: const Scaffold(body: Text('Calendar')),
+      ),
+    );
+    navigator.currentState!.push(_route(_page('Overview')));
+    await tester.pumpAndSettle();
+    navigator.currentState!.push(_route(_page('Category')));
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pump();
+    expect(find.text('Category'), findsNothing);
+    expect(find.text('Overview'), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  for (final data in [
+    const MediaQueryData(disableAnimations: true),
+    const MediaQueryData(reduceMotion: true),
+    const MediaQueryData(accessibleNavigation: true),
+  ]) {
+    testWidgets(
+      'accessibility motion setting keeps live content stationary: $data',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: appTestBuilder(
+              builder: (_, child) => MediaQuery(data: data, child: child!),
+            ),
+            home: SettingsPageTransition(
+              animation: const AlwaysStoppedAnimation(.5),
+              secondaryAnimation: kAlwaysDismissedAnimation,
+              child: _page('Accessible'),
+            ),
+          ),
+        );
+        expect(
+          tester.getTopLeft(find.byKey(const ValueKey('Accessible'))).dx,
+          0,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(SettingsPageTransition),
+            matching: find.byType(FadeTransition),
+          ),
+          findsNothing,
+        );
+        expect(tester.binding.transientCallbackCount, 0);
+      },
+    );
+  }
 }

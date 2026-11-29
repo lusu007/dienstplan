@@ -1,3 +1,6 @@
+import 'package:dienstplan/core/utils/app_info.dart';
+import 'package:dienstplan/presentation/widgets/common/settings_page_route.dart';
+import 'package:dienstplan/presentation/screens/release_history_screen.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:dienstplan/presentation/widgets/common/settings_page_transition.dart';
 import 'package:flutter/widgets.dart' show Key;
@@ -10,6 +13,8 @@ import 'package:dienstplan/presentation/screens/privacy_policy_screen.dart';
 import 'package:dienstplan/presentation/screens/disclaimer_screen.dart';
 import 'package:dienstplan/presentation/screens/debug_screen.dart';
 import 'package:dienstplan/presentation/screens/setup_screen.dart';
+
+import 'package:dienstplan/presentation/widgets/screens/settings/components/dialogs/app_license_page.dart';
 
 part 'app_router.gr.dart';
 
@@ -29,21 +34,16 @@ class AppRouter extends RootStackRouter {
     _settingsRoute(PrivacyPolicyRoute.page, '/privacy'),
     _settingsRoute(DisclaimerRoute.page, '/disclaimer'),
     _settingsRoute(DebugRoute.page, '/debug'),
+    _settingsRoute(AppLicenseRoute.page, '/licenses'),
+    _settingsRoute(ReleaseHistoryRoute.page, '/release-history'),
     AutoRoute(page: SetupRoute.page, path: '/setup'),
   ];
 
   CustomRoute _settingsRoute(PageInfo page, String path) => CustomRoute(
     page: page,
     path: path,
-    transitionsBuilder: SettingsPageTransition.buildTransition,
-    // Make the page opaque immediately; its foreground enters over 270 ms.
-    duration: Duration.zero,
-    reverseDuration: path == '/settings'
-        ? Duration.zero
-        // Reveal the previous opaque settings page promptly on normal Back.
-        : const Duration(milliseconds: 160),
-    enablePredictiveBackGesture: true,
-    predictiveBackPageTransitionsBuilder:
-        SettingsPageTransition.buildTransition,
+    customRouteBuilder: SettingsPageRoute.build,
+    duration: SettingsPageTransition.duration,
+    reverseDuration: SettingsPageTransition.reverseDuration,
   );
 }

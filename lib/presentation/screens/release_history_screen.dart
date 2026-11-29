@@ -1,3 +1,6 @@
+import 'package:auto_route/auto_route.dart';
+import 'package:dienstplan/core/routing/app_router.dart';
+import 'package:dienstplan/presentation/widgets/common/settings_page_transition.dart';
 import 'package:dienstplan/core/constants/glass_tokens.dart';
 import 'package:dienstplan/core/l10n/app_localizations.dart';
 import 'package:dienstplan/data/releases/app_release_notes.dart';
@@ -18,23 +21,33 @@ Future<void> showReleaseHistory(
   final installed =
       currentVersion ?? (await PackageInfo.fromPlatform()).version;
   if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push<void>(
-    MaterialPageRoute(
-      builder: (_) => ReleaseHistoryScreen(currentVersion: installed),
-    ),
-  );
+  final router = StackRouterScope.of(context)?.controller;
+  if (router != null) {
+    await router.root.push(ReleaseHistoryRoute(currentVersion: installed));
+  } else {
+    await Navigator.of(context, rootNavigator: true).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: SettingsPageTransition.duration,
+        reverseTransitionDuration: SettingsPageTransition.reverseDuration,
+        transitionsBuilder: SettingsPageTransition.buildTransition,
+        pageBuilder: (_, _, _) =>
+            ReleaseHistoryScreen(currentVersion: installed),
+      ),
+    );
+  }
 }
 
+@RoutePage()
 class ReleaseHistoryScreen extends StatelessWidget {
-  const ReleaseHistoryScreen({super.key, required this.currentVersion});
+  const ReleaseHistoryScreen({super.key, this.currentVersion});
 
-  final String currentVersion;
+  final String? currentVersion;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final history = groupReleaseHistory(
-      current: currentVersion,
+      current: currentVersion ?? appReleaseNotes.first.version,
       releases: appReleaseNotes,
     );
     final theme = Theme.of(context);

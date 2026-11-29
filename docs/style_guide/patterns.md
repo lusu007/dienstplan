@@ -1,12 +1,10 @@
 # Patterns
 
-
 ## Purpose
 
 Define repeatable page and interaction patterns so users get a consistent experience across modules.
 
 ## Screen Patterns
-
 
 ### Standard Screen Shell
 
@@ -26,12 +24,15 @@ Avoid:
 - `SettingsScreen` is a five-category overview: own schedule, partner schedule, appearance, holidays, and app/privacy.
 - Open `SettingsCategoryRoute` with the matching `SettingsCategory.name`. Build the relevant sections on the category page rather than loading every feature on the overview.
 - Keep copyright, version, and open-source footer on the overview, bottom-aligned with `SliverFillRemaining` when space permits.
-- Settings routes currently use zero-duration transitions to avoid full-page glass compositing cost. This rule does not apply to bottom sheets.
+- All full-page settings destinations, including licenses and release history, share `SettingsPageTransition`: 240 ms forward and 200 ms back, driven only by route progress. These timings are starting values for phone validation.
+- Keep the aurora backdrop stationary; move header and content together by at most 24 logical pixels (mirrored in RTL). Fade the page as a whole to reveal the previous destination without a separate title entrance.
+- Keep the previous page painted during transitions, with input and semantics disabled while it is a preview. Preserve state and stop painting it after full coverage.
+- Respect reduced motion and accessible navigation with stationary content and an immediate visual return on Back. Retain native iOS edge-swipe handling and Android predictive back support; verify cancellation as well as completion on devices.
+- Bottom sheets and dialogs retain their modal transitions. Profile glass compositing on a real device before accepting animation performance.
 - Configure the partner schedule through the partner settings category. Configured partner duties remain visible in the calendar.
 - Keep the today action beside the month/year picker; the bottom calendar bar contains quick entry and add actions.
 
 ## Modal Patterns
-
 
 ### Bottom Sheets
 
@@ -71,7 +72,6 @@ Avoid:
 
 ## State Patterns
 
-
 ### Loading
 
 Use:
@@ -109,7 +109,6 @@ Avoid:
 
 ## Calendar Day States
 
-
 Month grid cells are **not** wrapped in `GlassContainer` (no `BackdropFilter` per day — performance). They use **glass-adjacent** styling from [calendar_day_surface_tokens.dart](../../lib/core/constants/calendar_day_surface_tokens.dart): `ColorScheme.primary` tint and border alphas from [glass_tokens.dart](../../lib/core/constants/glass_tokens.dart), aligned with [foundations.md](./foundations.md).
 
 - **Today**: lighter primary tint + soft border (same token family as glass surfaces).
@@ -128,7 +127,6 @@ Month grid cells are **not** wrapped in `GlassContainer` (no `BackdropFilter` pe
 - Measure cold first opening and repeated opening separately in a profile build on a physical device.
 - Check both UI and raster frame times; do not assume opening lag is data loading.
 - Compare equivalent interactions and retain animation and text visibility checks. Lower sheet blur and suppressed trigger ink reduce some rendering work, but do not guarantee a smooth first opening.
-
 
 ## Light Mode readability and button changes
 
