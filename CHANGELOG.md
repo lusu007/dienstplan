@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.21.0](https://github.com/lusu007/dienstplan/compare/v0.20.0...v0.21.0) (2026-11-29)
+
+
+### Features
+
+* add linked Scelus branding to about and settings ([#488](https://github.com/lusu007/dienstplan/issues/488)) ([1006656](https://github.com/lusu007/dienstplan/commit/10066561bd9a13b5caff162630d857eda8ebef88))
+
+
+### Bug Fixes
+
+* **setup:** keep selection lists above fixed navigation ([#491](https://github.com/lusu007/dienstplan/issues/491)) ([ecdbd06](https://github.com/lusu007/dienstplan/commit/ecdbd066ee6cf618b22ec20cfd1b52b1b3887599))
+* **ui:** unify settings page transitions ([#490](https://github.com/lusu007/dienstplan/issues/490)) ([a6f2af2](https://github.com/lusu007/dienstplan/commit/a6f2af207ff2ef9caacee8b08773ec92af4d6a99))
+
 ## [0.20.0](https://github.com/lusu007/dienstplan/compare/v0.19.2...v0.20.0) (2026-11-28)
 
 
