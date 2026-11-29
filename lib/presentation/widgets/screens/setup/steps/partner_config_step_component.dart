@@ -37,44 +37,59 @@ class PartnerConfigStepComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Fixed header section
-        StepHeader(
-          title: l10n.partnerSetupTitle,
-          description: l10n.partnerSetupDescription,
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Fixed header section
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+            child: SingleChildScrollView(
+              primary: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  StepHeader(
+                    title: l10n.partnerSetupTitle,
+                    description: l10n.partnerSetupDescription,
+                  ),
 
-        // Fixed filter section (if available)
-        if (state.availablePoliceAuthorities.isNotEmpty &&
-            !state.isLoading &&
-            loadingError == null) ...[
-          const SizedBox(height: 16),
-          PoliceAuthorityFilterChips(
-            availableAuthorities: state.availablePoliceAuthorities,
-            selectedAuthorities: state.selectedPoliceAuthorities,
-            onAuthorityToggled: onPoliceAuthorityToggled,
-            onClearAll: onClearAllFilters,
+                  // Fixed filter section (if available)
+                  if (state.availablePoliceAuthorities.isNotEmpty &&
+                      !state.isLoading &&
+                      loadingError == null) ...[
+                    const SizedBox(height: 16),
+                    PoliceAuthorityFilterChips(
+                      availableAuthorities: state.availablePoliceAuthorities,
+                      selectedAuthorities: state.selectedPoliceAuthorities,
+                      onAuthorityToggled: onPoliceAuthorityToggled,
+                      onClearAll: onClearAllFilters,
+                    ),
+                    const SizedBox(height: glassSpacingSm),
+                  ],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
+
+          // Scrollable content section
+          Expanded(
+            child: ScrollFadeMask(
+              child: _buildScrollableContent(
+                context: context,
+                isLoading: state.isLoading,
+                loadingError: loadingError,
+                loadingErrorStackTrace: loadingErrorStackTrace,
+                onRetry: onRetry,
+                filteredConfigs: state.filteredConfigs,
+                selectedPartnerConfig: state.selectedPartnerConfig,
+                onPartnerConfigChanged: onPartnerConfigChanged,
+                scrollController: scrollController,
+              ),
+            ),
+          ),
         ],
-
-        // Scrollable content section
-        ScrollFadeMask(
-          child: _buildScrollableContent(
-            context: context,
-            isLoading: state.isLoading,
-            loadingError: loadingError,
-            loadingErrorStackTrace: loadingErrorStackTrace,
-            onRetry: onRetry,
-            filteredConfigs: state.filteredConfigs,
-            selectedPartnerConfig: state.selectedPartnerConfig,
-            onPartnerConfigChanged: onPartnerConfigChanged,
-            scrollController: scrollController,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -91,9 +106,11 @@ class PartnerConfigStepComponent extends StatelessWidget {
   }) {
     if (isLoading) {
       return SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
         controller: scrollController,
-        padding: const EdgeInsets.only(top: 12, bottom: 32),
+        padding: const EdgeInsets.only(
+          top: glassSpacingSm,
+          bottom: glassSpacingMd,
+        ),
         child: Column(
           children: List.generate(3, (index) => const SkeletonCard()),
         ),
@@ -102,9 +119,11 @@ class PartnerConfigStepComponent extends StatelessWidget {
 
     if (loadingError != null) {
       return SingleChildScrollView(
-        physics: const NeverScrollableScrollPhysics(),
         controller: scrollController,
-        padding: const EdgeInsets.only(top: 12, bottom: 32),
+        padding: const EdgeInsets.only(
+          top: glassSpacingSm,
+          bottom: glassSpacingMd,
+        ),
         child: ErrorDisplay(
           error: loadingError,
           stackTrace: loadingErrorStackTrace,
@@ -114,14 +133,18 @@ class PartnerConfigStepComponent extends StatelessWidget {
     }
 
     if (filteredConfigs.isEmpty) {
-      return _buildEmptyState(context);
+      return SingleChildScrollView(
+        controller: scrollController,
+        child: _buildEmptyState(context),
+      );
     }
 
     return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
       controller: scrollController,
-      padding: const EdgeInsets.only(top: 12, bottom: 32),
+      padding: const EdgeInsets.only(
+        top: glassSpacingSm,
+        bottom: glassSpacingMd,
+      ),
       itemCount: filteredConfigs.length,
       itemBuilder: (context, index) {
         final config = filteredConfigs[index];

@@ -34,43 +34,58 @@ class DutyGroupStepComponent extends ConsumerWidget {
 
     final dutyGroups = selectedConfig!.dutyGroups;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StepHeader(
-          title: l10n.myDutyGroup,
-          description: hasExistingDutyGroup
-              ? l10n.myDutyGroupMessage
-              : l10n.selectDutyGroupMessage,
-        ),
-        ScrollFadeMask(
-          child: dutyGroups.isEmpty
-              ? _buildEmptyState(context)
-              : SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: scrollController,
-                  padding: const EdgeInsets.only(top: 12, bottom: 32),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: dutyGroups
-                        .map(
-                          (group) => DutyGroupCard(
-                            dutyGroupName: group.name,
-                            isSelected: selectedDutyGroup == group.name,
-                            onTap: () {
-                              onDutyGroupChanged(
-                                selectedDutyGroup == group.name
-                                    ? null
-                                    : group.name,
-                              );
-                            },
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+            child: SingleChildScrollView(
+              primary: false,
+              child: StepHeader(
+                title: l10n.myDutyGroup,
+                description: hasExistingDutyGroup
+                    ? l10n.myDutyGroupMessage
+                    : l10n.selectDutyGroupMessage,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ScrollFadeMask(
+              child: dutyGroups.isEmpty
+                  ? SingleChildScrollView(
+                      controller: scrollController,
+                      child: _buildEmptyState(context),
+                    )
+                  : SingleChildScrollView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.only(
+                        top: glassSpacingSm,
+                        bottom: glassSpacingMd,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: dutyGroups
+                            .map(
+                              (group) => DutyGroupCard(
+                                dutyGroupName: group.name,
+                                isSelected: selectedDutyGroup == group.name,
+                                onTap: () {
+                                  onDutyGroupChanged(
+                                    selectedDutyGroup == group.name
+                                        ? null
+                                        : group.name,
+                                  );
+                                },
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

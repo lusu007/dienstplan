@@ -4,6 +4,21 @@ import 'package:dienstplan/domain/models/release_notes.dart';
 // Maintenance stays in history; only features and important fixes trigger a summary.
 const appReleaseNotes = <AppReleaseNotes>[
   AppReleaseNotes(
+    version: '0.20.1',
+    changes: [
+      ReleaseChange(
+        id: 'setup-selection-scrolling',
+        title: 'Mehr Übersicht bei der Einrichtung',
+        description:
+            'Bei der Auswahl von Dienstplan und Dienstgruppe scrollt nur die '
+            'Liste. Überschriften und Buttons bleiben stehen. Das gilt auch '
+            'für die Partnerauswahl. Kompaktere Abstände schaffen mehr Platz '
+            'für die Auswahl.',
+        importance: ReleaseImportance.fix,
+      ),
+    ],
+  ),
+  AppReleaseNotes(
     version: '0.20.0',
     changes: [
       ReleaseChange(
