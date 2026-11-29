@@ -7,6 +7,25 @@ const appReleaseNotes = <AppReleaseNotes>[
     version: '0.21.0',
     changes: [
       ReleaseChange(
+        id: 'scelus-developer-link',
+        title: 'Scelus direkt erreichen',
+        description:
+            'In den Einstellungen und unter „Über“ findest du jetzt das '
+            'Scelus-Logo mit einem direkten Link zur Entwickler-Website. '
+            'Unter „Über“ steht die App-Version direkt beim App-Namen.',
+        importance: ReleaseImportance.feature,
+      ),
+      ReleaseChange(
+        id: 'settings-page-transitions',
+        title: 'Flüssiger durch die Einstellungen',
+        description:
+            'Einheitliche Übergänge begleiten den Wechsel zwischen den '
+            'Einstellungsseiten. Auch die Zurück-Gesten funktionieren '
+            'flüssiger. Eingaben bleiben beim Seitenwechsel erhalten, '
+            'und die Einstellung für reduzierte Bewegung wird berücksichtigt.',
+        importance: ReleaseImportance.fix,
+      ),
+      ReleaseChange(
         id: 'setup-selection-scrolling',
         title: 'Mehr Übersicht bei der Einrichtung',
         description:
