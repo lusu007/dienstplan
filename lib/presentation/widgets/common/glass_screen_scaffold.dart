@@ -89,13 +89,10 @@ class _GlassScreenHeader extends StatelessWidget {
             const _GlassBackButton(),
             const SizedBox(width: glassSpacingXs),
             Expanded(
-              child: SettingsPageMotionScope.fadeTitle(
-                context,
-                Text(
-                  title,
-                  style: AppTypography.pageTitle(Theme.of(context)),
-                  softWrap: true,
-                ),
+              child: Text(
+                title,
+                style: AppTypography.pageTitle(Theme.of(context)),
+                softWrap: true,
               ),
             ),
             if (actions != null) ...[
@@ -117,6 +114,9 @@ class _GlassBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!(ModalRoute.canPopOf(context) ?? false)) {
+      return const SizedBox(width: 40, height: 40);
+    }
     return AppGlassIconButton(
       icon: Icons.arrow_back_rounded,
       tooltip: AppLocalizations.of(context).back,

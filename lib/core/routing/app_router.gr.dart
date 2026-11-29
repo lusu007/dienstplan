@@ -43,6 +43,91 @@ class AppInitializerRoute extends PageRouteInfo<void> {
 }
 
 /// generated route for
+/// [AppLicensePage]
+class AppLicenseRoute extends PageRouteInfo<AppLicenseRouteArgs> {
+  AppLicenseRoute({
+    Key? key,
+    String appName = AppInfo.appName,
+    String? appVersion,
+    String? appIconPath,
+    String? appLegalese,
+    List<PageRouteInfo>? children,
+  }) : super(
+         AppLicenseRoute.name,
+         args: AppLicenseRouteArgs(
+           key: key,
+           appName: appName,
+           appVersion: appVersion,
+           appIconPath: appIconPath,
+           appLegalese: appLegalese,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'AppLicenseRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<AppLicenseRouteArgs>(
+        orElse: () => const AppLicenseRouteArgs(),
+      );
+      return AppLicensePage(
+        key: args.key,
+        appName: args.appName,
+        appVersion: args.appVersion,
+        appIconPath: args.appIconPath,
+        appLegalese: args.appLegalese,
+      );
+    },
+  );
+}
+
+class AppLicenseRouteArgs {
+  const AppLicenseRouteArgs({
+    this.key,
+    this.appName = AppInfo.appName,
+    this.appVersion,
+    this.appIconPath,
+    this.appLegalese,
+  });
+
+  final Key? key;
+
+  final String appName;
+
+  final String? appVersion;
+
+  final String? appIconPath;
+
+  final String? appLegalese;
+
+  @override
+  String toString() {
+    return 'AppLicenseRouteArgs{key: $key, appName: $appName, appVersion: $appVersion, appIconPath: $appIconPath, appLegalese: $appLegalese}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! AppLicenseRouteArgs) return false;
+    return key == other.key &&
+        appName == other.appName &&
+        appVersion == other.appVersion &&
+        appIconPath == other.appIconPath &&
+        appLegalese == other.appLegalese;
+  }
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      appName.hashCode ^
+      appVersion.hashCode ^
+      appIconPath.hashCode ^
+      appLegalese.hashCode;
+}
+
+/// generated route for
 /// [CalendarScreen]
 class CalendarRoute extends PageRouteInfo<void> {
   const CalendarRoute({List<PageRouteInfo>? children})
@@ -165,6 +250,61 @@ class PrivacyPolicyRoute extends PageRouteInfo<void> {
       return const PrivacyPolicyScreen();
     },
   );
+}
+
+/// generated route for
+/// [ReleaseHistoryScreen]
+class ReleaseHistoryRoute extends PageRouteInfo<ReleaseHistoryRouteArgs> {
+  ReleaseHistoryRoute({
+    Key? key,
+    String? currentVersion,
+    List<PageRouteInfo>? children,
+  }) : super(
+         ReleaseHistoryRoute.name,
+         args: ReleaseHistoryRouteArgs(
+           key: key,
+           currentVersion: currentVersion,
+         ),
+         initialChildren: children,
+       );
+
+  static const String name = 'ReleaseHistoryRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      final args = data.argsAs<ReleaseHistoryRouteArgs>(
+        orElse: () => const ReleaseHistoryRouteArgs(),
+      );
+      return ReleaseHistoryScreen(
+        key: args.key,
+        currentVersion: args.currentVersion,
+      );
+    },
+  );
+}
+
+class ReleaseHistoryRouteArgs {
+  const ReleaseHistoryRouteArgs({this.key, this.currentVersion});
+
+  final Key? key;
+
+  final String? currentVersion;
+
+  @override
+  String toString() {
+    return 'ReleaseHistoryRouteArgs{key: $key, currentVersion: $currentVersion}';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! ReleaseHistoryRouteArgs) return false;
+    return key == other.key && currentVersion == other.currentVersion;
+  }
+
+  @override
+  int get hashCode => key.hashCode ^ currentVersion.hashCode;
 }
 
 /// generated route for

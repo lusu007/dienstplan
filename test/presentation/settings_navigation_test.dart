@@ -1,6 +1,10 @@
+import 'package:dienstplan/presentation/screens/release_history_screen.dart';
+import 'package:flutter/services.dart';
+
 import '../support/app_test_builder.dart';
 
 import 'package:dienstplan/core/l10n/app_localizations_delegates.dart';
+import 'package:dienstplan/presentation/widgets/screens/settings/components/dialogs/app_license_page.dart';
 import 'package:dienstplan/presentation/state/partner/partner_notifier.dart';
 import 'package:dienstplan/presentation/state/partner/partner_ui_state.dart';
 import 'package:auto_route/auto_route.dart';
@@ -240,6 +244,201 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('licenses join the settings stack and preserve app metadata', (
+    tester,
+  ) async {
+    final router = AppRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [partnerProvider.overrideWith(_Partner.new)],
+        child: MaterialApp.router(
+          builder: appTestBuilder(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router.config(
+            deepLinkBuilder: (_) => const DeepLink([SettingsRoute()]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    AppLicensePage.show(
+      context: tester.element(find.byType(SettingsScreen)),
+      appName: 'Fixture app',
+      appVersion: '1.2.3',
+      appLegalese: 'Fixture legalese',
+    );
+    await tester.pumpAndSettle();
+    expect(router.current.name, 'AppLicenseRoute');
+    final page = tester.widget<AppLicensePage>(find.byType(AppLicensePage));
+    expect(page.appName, 'Fixture app');
+    expect(page.appVersion, '1.2.3');
+    expect(page.appLegalese, 'Fixture legalese');
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(router.current.name, SettingsRoute.name);
+    expect(
+      find.byKey(const ValueKey('settings_app')).hitTestable(),
+      findsOneWidget,
+    );
+  });
+
+  test(
+    'all settings destinations share transition timing and gesture support',
+    () {
+      final router = AppRouter();
+      addTearDown(router.dispose);
+      for (final path in [
+        '/settings',
+        '/settings/:category',
+        '/about',
+        '/privacy',
+        '/disclaimer',
+        '/debug',
+        '/licenses',
+        '/release-history',
+      ]) {
+        final route = router.routes.singleWhere((route) => route.path == path);
+        final type = route.type as CustomRouteType;
+        expect(type.duration, const Duration(milliseconds: 240), reason: path);
+        expect(
+          type.reverseDuration,
+          const Duration(milliseconds: 200),
+          reason: path,
+        );
+        expect(type.customRouteBuilder, isNotNull, reason: path);
+      }
+    },
+  );
+
+  testWidgets(
+    'Android predictive back previews, cancels and commits the settings route',
+    (tester) async {
+      final router = AppRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [partnerProvider.overrideWith(_Partner.new)],
+          child: MaterialApp.router(
+            theme: ThemeData(platform: TargetPlatform.android),
+            locale: const Locale('de'),
+            builder: appTestBuilder(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router.config(
+              deepLinkBuilder: (_) =>
+                  const DeepLink([SettingsRoute(), DisclaimerRoute()]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> send(String method, [double? progress]) async {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.backGesture.name,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(
+              method,
+              progress == null
+                  ? null
+                  : {
+                      'progress': progress,
+                      'touchOffset': [1.0, 200.0],
+                      'swipeEdge': 0,
+                    },
+            ),
+          ),
+          (_) {},
+        );
+        await tester.pump();
+      }
+
+      await send('startBackGesture', 0);
+      await send('updateBackGestureProgress', .5);
+      expect(find.byKey(const ValueKey('settings_app')), findsOneWidget);
+      expect(router.navigatorKey.currentState!.userGestureInProgress, isTrue);
+      await send('cancelBackGesture');
+      await tester.pumpAndSettle();
+      expect(router.current.name, DisclaimerRoute.name);
+      expect(find.byKey(const ValueKey('settings_app')), findsNothing);
+      await send('startBackGesture', 0);
+      await send('updateBackGestureProgress', .7);
+      final beforeCommit = tester
+          .getTopLeft(find.text('Haftungsausschluss').first)
+          .dx;
+      await send('commitBackGesture');
+      expect(
+        tester.getTopLeft(find.text('Haftungsausschluss').first).dx,
+        closeTo(beforeCommit, .01),
+      );
+      await tester.pumpAndSettle();
+      expect(router.current.name, SettingsRoute.name);
+      expect(
+        find.byKey(const ValueKey('settings_app')).hitTestable(),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'license URL opens without typed arguments and hides unavailable Back',
+    (tester) async {
+      final router = AppRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [partnerProvider.overrideWith(_Partner.new)],
+          child: MaterialApp.router(
+            builder: appTestBuilder(),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router.config(
+              deepLinkBuilder: (_) =>
+                  const DeepLink.path('/licenses', includePrefixMatches: false),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(AppLicensePage), findsOneWidget);
+      expect(router.current.name, 'AppLicenseRoute');
+      expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);
+    },
+  );
+
+  testWidgets('release history joins the settings navigation stack', (
+    tester,
+  ) async {
+    final router = AppRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [partnerProvider.overrideWith(_Partner.new)],
+        child: MaterialApp.router(
+          builder: appTestBuilder(),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router.config(
+            deepLinkBuilder: (_) => const DeepLink([SettingsRoute()]),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    showReleaseHistory(
+      tester.element(find.byType(SettingsScreen)),
+      currentVersion: '0.20.0',
+    );
+    await tester.pumpAndSettle();
+    expect(router.current.name, 'ReleaseHistoryRoute');
+    expect(find.byType(ReleaseHistoryScreen), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pumpAndSettle();
+    expect(router.current.name, SettingsRoute.name);
+  });
 
   testWidgets('a settings group shares its surface and keeps row actions', (
     tester,

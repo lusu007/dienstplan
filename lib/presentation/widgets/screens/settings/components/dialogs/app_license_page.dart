@@ -1,3 +1,6 @@
+import 'package:dienstplan/core/utils/app_info.dart';
+import 'package:auto_route/auto_route.dart';
+import 'package:dienstplan/core/routing/app_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:dienstplan/core/constants/glass_tokens.dart';
@@ -5,6 +8,7 @@ import 'package:dienstplan/core/l10n/app_localizations.dart';
 import 'package:dienstplan/presentation/widgets/common/glass_card.dart';
 import 'package:dienstplan/presentation/widgets/common/glass_screen_scaffold.dart';
 
+@RoutePage(name: 'AppLicenseRoute')
 class AppLicensePage extends StatefulWidget {
   final String appName;
   final String? appVersion;
@@ -13,7 +17,7 @@ class AppLicensePage extends StatefulWidget {
 
   const AppLicensePage({
     super.key,
-    required this.appName,
+    this.appName = AppInfo.appName,
     this.appVersion,
     this.appIconPath,
     this.appLegalese,
@@ -26,16 +30,12 @@ class AppLicensePage extends StatefulWidget {
     String? appIconPath,
     String? appLegalese,
   }) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext pageContext) {
-          return AppLicensePage(
-            appName: appName,
-            appVersion: appVersion,
-            appIconPath: appIconPath,
-            appLegalese: appLegalese,
-          );
-        },
+    context.router.push(
+      AppLicenseRoute(
+        appName: appName,
+        appVersion: appVersion,
+        appIconPath: appIconPath,
+        appLegalese: appLegalese,
       ),
     );
   }
@@ -203,7 +203,7 @@ class _LicenseAppHeader extends StatelessWidget {
   final String? appLegalese;
 
   const _LicenseAppHeader({
-    required this.appName,
+    this.appName = AppInfo.appName,
     this.appVersion,
     this.appIconPath,
     this.appLegalese,
