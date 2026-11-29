@@ -4,7 +4,7 @@ import 'package:dienstplan/domain/models/release_notes.dart';
 // Maintenance stays in history; only features and important fixes trigger a summary.
 const appReleaseNotes = <AppReleaseNotes>[
   AppReleaseNotes(
-    version: '0.20.1',
+    version: '0.21.0',
     changes: [
       ReleaseChange(
         id: 'setup-selection-scrolling',
