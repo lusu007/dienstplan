@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+    id("io.sentry.android.gradle")
 }
 
 val localProperties = Properties()
@@ -99,6 +100,20 @@ android {
 
 flutter {
     source = "../.."
+}
+
+sentry {
+    org.set("scelus-development")
+    projectName.set("dienstplan")
+    // Local and PR builds generate the mapping ID without uploading anything.
+    autoUploadProguardMapping.set(System.getenv("SENTRY_UPLOAD") == "true")
+    ignoredBuildTypes.set(setOf("debug", "profile"))
+    ignoredFlavors.set(setOf("dev"))
+    // The Flutter SDK supplies the native SDK and the Dart plugin uploads symbols.
+    autoInstallation { enabled.set(false) }
+    tracingInstrumentation { enabled.set(false) }
+    includeDependenciesReport.set(false)
+    telemetry.set(false)
 }
 
 dependencies {

@@ -56,6 +56,9 @@ jobs:
       - name: 🧪 Run tests
         run: flutter test --no-pub
 
+      - name: Test release symbol archive validation
+        run: python3 -m unittest discover -s .github/scripts/tests
+
       - name: 🔍 Analyze project source
         run: flutter analyze
 

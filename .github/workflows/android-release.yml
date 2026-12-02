@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: 📂 Checkout code
         uses: actions/checkout@v7
-      
+
       - name: 🚀 Cache pub deps
         uses: actions/cache@v6
         with:
@@ -24,16 +24,28 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          
+
       - name: 📱 Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
           channel: 'stable'
           cache: true
-          
+
       - name: 📦 Install dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Verify Sentry upload credentials
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo '::error::Set SENTRY_AUTH_TOKEN with Sentry symbol-upload permissions before releasing.'
+            exit 1
+          fi
+
+      - name: Prepare symbol archive
+        run: rm -rf build/release-symbols
 
       - name: 📋 Get version from pubspec
         id: version
@@ -45,7 +57,7 @@ jobs:
       - name: 🔑 Setup Keystore
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/keystore.jks
-          
+
       - name: 📱 Build APK
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -53,15 +65,46 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build apk --flavor prod --release --build-number=${{ github.run_number }}
-        
+
+      - name: Preserve APK mappings and symbols
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 .github/scripts/archive_android_symbols.py \
+            build/app/outputs/flutter-apk/app-prod-release.apk build/release-symbols/apk \
+            --revision="$(git rev-parse HEAD)" --version="${APP_VERSION%%+*}" --build-number="$BUILD_NUMBER"
+
+      - name: Upload APK R8 mapping to Sentry
+        working-directory: android
+        env:
+          SENTRY_UPLOAD: 'true'
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: ./gradlew :app:uploadSentryProguardMappingsProdRelease
+
+      - name: Upload APK native symbols to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          dart run sentry_dart_plugin \
+            --sentry-define=upload_source_maps=false \
+            --sentry-define=wait_for_processing=true \
+            --sentry-define=commits=false \
+            --sentry-define=finalize_release=false \
+            --sentry-define="release=io.scelus.dienstplan@${APP_VERSION%%+*}+$BUILD_NUMBER" \
+            --sentry-define="dist=$BUILD_NUMBER"
+
       - name: 📦 Build App Bundle
+        id: bundle
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: flutter build appbundle --flavor prod --release --build-number=${{ github.run_number }}
-        
+
       - name: 🔏 Sign Release
         uses: r0adkll/sign-android-release@v1
         id: sign
@@ -76,12 +119,60 @@ jobs:
         run: |
           APK_NAME="dienstplan-${{ github.event.release.tag_name }}-prod-${{ github.run_number }}.apk"
           AAB_NAME="dienstplan-${{ github.event.release.tag_name }}-prod-${{ github.run_number }}.aab"
-          
+
           cp build/app/outputs/flutter-apk/app-prod-release.apk "build/app/outputs/flutter-apk/$APK_NAME"
           cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "build/app/outputs/bundle/prodRelease/$AAB_NAME"
-          
+
           echo "APK_PATH=build/app/outputs/flutter-apk/$APK_NAME" >> $GITHUB_ENV
           echo "AAB_PATH=build/app/outputs/bundle/prodRelease/$AAB_NAME" >> $GITHUB_ENV
+
+      - name: Preserve bundle mappings and symbols
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 .github/scripts/archive_android_symbols.py \
+            build/app/outputs/bundle/prodRelease/app-prod-release.aab build/release-symbols/aab \
+            --revision="$(git rev-parse HEAD)" --version="${APP_VERSION%%+*}" --build-number="$BUILD_NUMBER"
+
+      - name: Upload bundle R8 mapping to Sentry
+        working-directory: android
+        env:
+          SENTRY_UPLOAD: 'true'
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: ./gradlew :app:uploadSentryProguardMappingsProdRelease
+
+      - name: Upload bundle native symbols to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          dart run sentry_dart_plugin \
+            --sentry-define=upload_source_maps=false \
+            --sentry-define=wait_for_processing=true \
+            --sentry-define=commits=false \
+            --sentry-define=finalize_release=false \
+            --sentry-define="release=io.scelus.dienstplan@${APP_VERSION%%+*}+$BUILD_NUMBER" \
+            --sentry-define="dist=$BUILD_NUMBER"
+
+      - name: Archive release diagnostics
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          SYMBOLS_PATH="build/dienstplan-android-symbols-$BUILD_NUMBER.tar.gz"
+          tar -czf "$SYMBOLS_PATH" -C build/release-symbols .
+          echo "SYMBOLS_PATH=$SYMBOLS_PATH" >> "$GITHUB_ENV"
+
+      - name: Preserve diagnostics if the release fails
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release-symbols-${{ github.run_number }}-${{ github.run_attempt }}
+          path: build/release-symbols/
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: ⬆️ Upload Assets to Existing Release
         uses: softprops/action-gh-release@v3
@@ -89,6 +180,7 @@ jobs:
           files: |
             ${{ env.APK_PATH }}
             ${{ env.AAB_PATH }}
+            ${{ env.SYMBOLS_PATH }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
