@@ -1,0 +1,23 @@
+appId: io.scelus.dienstplan
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Hallo!.*'
+    timeout: 60000
+- tapOn: Dunkel
+- tapOn: Weiter
+- extendedWaitUntil:
+    visible: Mein Dienstplan
+    timeout: 30000
+- assertVisible: '(?s).*2-Schichtplan 5-Tage.*'
+- tapOn: Zurück
+- assertVisible: 'Hallo!.*'
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: 'Hallo!.*'
+    timeout: 30000
+- tapOn: Weiter
+- assertVisible: Mein Dienstplan
+- takeScreenshot: build/16kb-smoke/setup
