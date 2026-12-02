@@ -116,58 +116,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'calendar clears its action bar with a $bottomInset navigation inset',
-      (tester) async {
-        await tester.binding.setSurfaceSize(const Size(400, 850));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              partnerProvider.overrideWith(_Partner.new),
-              scheduleCoordinatorProvider.overrideWith(_Schedule.new),
-              settingsProvider.overrideWith(_Settings.new),
-              schoolHolidaysProvider.overrideWith(_Holidays.new),
-            ],
-            child: _host(
-              bottomInset: bottomInset,
-              child: const Scaffold(
-                resizeToAvoidBottomInset: false,
-                body: CalendarView(),
+    for (final size in [const Size(400, 850), const Size(850, 400)]) {
+      testWidgets(
+        'calendar clears its action bar with a $bottomInset navigation inset at $size',
+        (tester) async {
+          await tester.binding.setSurfaceSize(size);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                partnerProvider.overrideWith(_Partner.new),
+                scheduleCoordinatorProvider.overrideWith(_Schedule.new),
+                settingsProvider.overrideWith(_Settings.new),
+                schoolHolidaysProvider.overrideWith(_Holidays.new),
+              ],
+              child: _host(
+                bottomInset: bottomInset,
+                child: const Scaffold(
+                  resizeToAvoidBottomInset: false,
+                  body: CalendarView(),
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final calendarBottom = tester
-            .getRect(find.byType(CalendarTable))
-            .bottom;
-        final fieldTop = tester
-            .getRect(
-              find.descendant(
-                of: find.byType(GlassActionBar),
-                matching: find.byType(TextField),
-              ),
-            )
-            .top;
-        expect(calendarBottom, lessThanOrEqualTo(fieldTop));
-        expect(tester.takeException(), isNull);
-        SharedPreferences.setMockInitialValues({});
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(CalendarView)),
-        );
-        await container
-            .read(calendarSplitLayoutProvider.notifier)
-            .setSplitLayout(true);
-        await tester.pumpAndSettle();
-        expect(
-          tester.getRect(find.byType(DaySchedulesListPanel)).bottom,
-          lessThanOrEqualTo(fieldTop),
-        );
-        expect(tester.takeException(), isNull);
-      },
-    );
-
+          );
+          await tester.pumpAndSettle();
+          final calendarBottom = tester
+              .getRect(find.byType(CalendarTable))
+              .bottom;
+          final fieldTop = tester
+              .getRect(
+                find.descendant(
+                  of: find.byType(GlassActionBar),
+                  matching: find.byType(TextField),
+                ),
+              )
+              .top;
+          expect(calendarBottom, lessThanOrEqualTo(fieldTop));
+          expect(tester.takeException(), isNull);
+          SharedPreferences.setMockInitialValues({});
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(CalendarView)),
+          );
+          await container
+              .read(calendarSplitLayoutProvider.notifier)
+              .setSplitLayout(true);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getRect(find.byType(DaySchedulesListPanel)).bottom,
+            lessThanOrEqualTo(fieldTop),
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
     for (final shrinkToContent in [false, true]) {
       testWidgets(
         'modal sheet clears a $bottomInset navigation inset (shrink: $shrinkToContent)',
