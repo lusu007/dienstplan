@@ -26,6 +26,8 @@ class StartupSettingsRepository implements SettingsRepository {
 
 class StartupHolidayRepository implements SchoolHolidayRepository {
   final calls = <String>[];
+  final requestedYears = <int>[];
+  Future<Result<List<SchoolHoliday>>> Function(String, int)? loadYear;
   late Future<Result<List<SchoolHoliday>>> Function(String) load;
   @override
   Future<Result<List<SchoolHoliday>>> getSchoolHolidaysForRange({
@@ -34,7 +36,8 @@ class StartupHolidayRepository implements SchoolHolidayRepository {
     required DateTime endDate,
   }) {
     calls.add(stateCode);
-    return load(stateCode);
+    requestedYears.add(startDate.year);
+    return loadYear?.call(stateCode, startDate.year) ?? load(stateCode);
   }
 
   @override

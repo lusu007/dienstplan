@@ -15,6 +15,7 @@ import 'package:dienstplan/presentation/state/school_holidays/school_holidays_ui
 import 'package:dienstplan/presentation/state/settings/settings_notifier.dart';
 import 'package:dienstplan/presentation/state/settings/settings_ui_state.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,8 +36,21 @@ class _PendingSettings extends SettingsNotifier {
   Future<SettingsUiState> build() => pending.future;
 }
 
+class _BootstrapBinding extends AutomatedTestWidgetsFlutterBinding {
+  final capturedCallbacks = <FrameCallback>[];
+  @override
+  void addPostFrameCallback(
+    FrameCallback callback, {
+    String debugLabel = 'callback',
+  }) {
+    capturedCallbacks.add(callback);
+  }
+}
+
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  final binding = _BootstrapBinding();
+  setUp(() => binding.capturedCallbacks.clear());
+  tearDown(() => binding.capturedCallbacks.clear());
   setUp(() async {
     SettingsCache.clearCache();
     SharedPreferences.setMockInitialValues({
@@ -89,6 +103,7 @@ void main() {
         }
         await holiday;
         await bootstrap;
+        binding.capturedCallbacks.clear();
         container.dispose();
       });
       expect(
@@ -110,6 +125,7 @@ void main() {
         'de',
       );
       expect(container.read(calendarSplitLayoutProvider), isTrue);
+      expect(binding.capturedCallbacks, hasLength(1));
     },
   );
 
@@ -146,10 +162,12 @@ void main() {
       addTearDown(() async {
         if (!pending.isCompleted) pending.complete(SettingsUiState.initial());
         await bootstrap;
+        binding.capturedCallbacks.clear();
         container.dispose();
       });
       await settingsStarted.future;
       expect(completed, isFalse);
+      expect(binding.capturedCallbacks, isEmpty);
       pending.complete(
         SettingsUiState.initial().copyWith(
           themePreference: ThemePreference.dark,

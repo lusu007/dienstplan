@@ -70,10 +70,16 @@ class _DeferredSettingsRead extends GetSettingsUseCase {
   final Completer<void> started;
   final Completer<Result<Settings?>> pending;
   int reads = 0;
-  _DeferredSettingsRead(super.repository, this.started, this.pending);
+  final int delayedRead;
+  _DeferredSettingsRead(
+    super.repository,
+    this.started,
+    this.pending, {
+    this.delayedRead = 2,
+  });
   @override
   Future<Result<Settings?>> execute() {
-    if (++reads == 2) {
+    if (++reads == delayedRead) {
       started.complete();
       return pending.future;
     }
@@ -370,4 +376,132 @@ void main() {
       expect(settings.settings.lastSchoolHolidayRefresh, isNull);
     },
   );
+  test('latest requested year is loaded when startup finishes', () async {
+    final now = DateTime.now();
+    final pending = Completer<Result<List<SchoolHoliday>>>();
+    final started = Completer<void>();
+    SchoolHoliday yearHoliday(int year) => _holiday('HB').copyWith(
+      id: '$year',
+      startDate: DateTime(year, 1, 1),
+      endDate: DateTime(year, 1, 2),
+    );
+    holidays.loadYear = (code, year) {
+      if (year == now.year) {
+        started.complete();
+        return pending.future;
+      }
+      return Future.value(Result.success([yearHoliday(year)]));
+    };
+    addTearDown(() {
+      if (!pending.isCompleted) pending.complete(Result.success([]));
+    });
+    final initial = container.read(schoolHolidaysProvider.future);
+    await started.future;
+    final earlier = container
+        .read(schoolHolidaysProvider.notifier)
+        .loadHolidaysForYear(now.year + 1);
+    final wanted = container
+        .read(schoolHolidaysProvider.notifier)
+        .loadHolidaysForYear(now.year + 2);
+    pending.complete(Result.success([yearHoliday(now.year)]));
+    await initial;
+    await Future.wait([earlier, wanted]);
+    expect(holidays.requestedYears, [now.year, now.year + 2]);
+    expect(
+      container
+          .read(schoolHolidaysProvider)
+          .requireValue
+          .allHolidays
+          .map((h) => h.startDate.year),
+      containsAll([now.year, now.year + 2]),
+    );
+  });
+
+  test('invalidation during the first settings read cannot start an obsolete request', () async {
+    final pending = Completer<Result<Settings?>>();
+    final started = Completer<void>();
+    final getter = _DeferredSettingsRead(
+      settings,
+      started,
+      pending,
+      delayedRead: 1,
+    );
+    holidays.load = (_) async => Result.success([_holiday('HB')]);
+    final scoped = ProviderContainer(
+      overrides: [
+        getSettingsUseCaseProvider.overrideWith((ref) async => getter),
+        saveSettingsUseCaseProvider.overrideWith(
+          (ref) async => SaveSettingsUseCase(settings, getter),
+        ),
+        getSchoolHolidaysUseCaseProvider.overrideWith(
+          (ref) async => GetSchoolHolidaysUseCase(holidays),
+        ),
+      ],
+    );
+    addTearDown(scoped.dispose);
+    final oldSettings = settings.settings;
+    addTearDown(() {
+      if (!pending.isCompleted) pending.complete(Result.success(oldSettings));
+    });
+    final old = scoped.read(schoolHolidaysProvider.future);
+    await started.future;
+    await save.execute(
+      oldSettings.copyWith(
+        showSchoolHolidays: false,
+        schoolHolidayStateCode: 'BY',
+      ),
+    );
+    scoped.invalidate(schoolHolidaysProvider);
+    expect(
+      (await scoped.read(schoolHolidaysProvider.future)).isEnabled,
+      isFalse,
+    );
+    pending.complete(Result.success(oldSettings));
+    await old;
+    await Future<void>.delayed(Duration.zero);
+    expect(holidays.calls, isEmpty);
+    expect(settings.settings.lastSchoolHolidayRefresh, isNull);
+    expect(
+      scoped.read(schoolHolidaysProvider).requireValue.selectedStateCode,
+      'BY',
+    );
+  });
+  test('out of order year responses retain all loaded years', () async {
+    final year = DateTime.now().year;
+    final first = Completer<Result<List<SchoolHoliday>>>();
+    final second = Completer<Result<List<SchoolHoliday>>>();
+    SchoolHoliday value(int y) => _holiday('HB').copyWith(
+      id: '$y',
+      startDate: DateTime(y, 1, 1),
+      endDate: DateTime(y, 1, 2),
+    );
+    holidays.loadYear = (_, y) => y == year
+        ? Future.value(Result.success([value(y)]))
+        : y == year + 1
+        ? first.future
+        : second.future;
+    addTearDown(() {
+      if (!first.isCompleted) first.complete(Result.success([]));
+      if (!second.isCompleted) second.complete(Result.success([]));
+    });
+    await container.read(schoolHolidaysProvider.future);
+    final oldYear = container
+        .read(schoolHolidaysProvider.notifier)
+        .loadHolidaysForYear(year + 1);
+    final newestYear = container
+        .read(schoolHolidaysProvider.notifier)
+        .loadHolidaysForYear(year + 2);
+    second.complete(Result.success([value(year + 2)]));
+    await newestYear;
+    first.complete(Result.success([value(year + 1)]));
+    await oldYear;
+    expect(
+      container
+          .read(schoolHolidaysProvider)
+          .requireValue
+          .allHolidays
+          .map((h) => h.startDate.year),
+      containsAll([year, year + 1, year + 2]),
+    );
+  });
 }

@@ -18,17 +18,37 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
   late GetSchoolHolidaysUseCase _getHolidaysUseCase;
   late GetSettingsUseCase _getSettingsUseCase;
   late SaveSettingsUseCase _saveSettingsUseCase;
+  int? _pendingStartupYear;
 
   @override
   Future<SchoolHolidaysUiState> build() async {
-    _getHolidaysUseCase = await ref.read(
+    final initializationRef = ref;
+    final getHolidaysUseCase = await initializationRef.read(
       getSchoolHolidaysUseCaseProvider.future,
     );
-    _getSettingsUseCase = await ref.read(getSettingsUseCaseProvider.future);
-    _saveSettingsUseCase = await ref.read(saveSettingsUseCaseProvider.future);
+    if (!initializationRef.mounted) {
+      return SchoolHolidaysUiState.initial();
+    }
+    _getHolidaysUseCase = getHolidaysUseCase;
+    final getSettingsUseCase = await initializationRef.read(
+      getSettingsUseCaseProvider.future,
+    );
+    if (!initializationRef.mounted) {
+      return SchoolHolidaysUiState.initial();
+    }
+    _getSettingsUseCase = getSettingsUseCase;
+    final saveSettingsUseCase = await initializationRef.read(
+      saveSettingsUseCaseProvider.future,
+    );
+    if (!initializationRef.mounted) {
+      return SchoolHolidaysUiState.initial();
+    }
+    _saveSettingsUseCase = saveSettingsUseCase;
 
-    final Result<Settings?> settingsResult = await _getSettingsUseCase
-        .execute();
+    final Result<Settings?> settingsResult = await getSettingsUseCase.execute();
+    if (!initializationRef.mounted) {
+      return SchoolHolidaysUiState.initial();
+    }
     if (settingsResult.isFailure) {
       return SchoolHolidaysUiState(
         isLoading: false,
@@ -46,6 +66,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
       // Load holidays if enabled and return the result
       return await _loadHolidaysForCurrentYearAndReturnState(
         settings.schoolHolidayStateCode!,
+        initializationRef,
       );
     } else {
       return SchoolHolidaysUiState(
@@ -288,6 +309,21 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
 
   /// Load holidays for a specific year
   Future<void> loadHolidaysForYear(int year) async {
+    if (state.value == null) {
+      // Keep the latest visible year while the startup request is pending.
+      _pendingStartupYear = year;
+      try {
+        await future;
+      } catch (_) {
+        // The provider exposes the initialization error to its consumers.
+        return;
+      }
+      if (!ref.mounted || _pendingStartupYear != year) {
+        return;
+      }
+      _pendingStartupYear = null;
+    }
+    final requestRef = ref;
     final currentState = state.value;
     if (currentState == null ||
         !currentState.isEnabled ||
@@ -315,9 +351,19 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
         endDate: end,
       );
 
+      if (!requestRef.mounted) {
+        return;
+      }
+      final latestState = state.value;
+      if (latestState == null ||
+          !latestState.isEnabled ||
+          latestState.selectedStateCode != currentState.selectedStateCode) {
+        return;
+      }
+
       if (result.isFailure) {
         state = AsyncValue.data(
-          currentState.copyWith(
+          latestState.copyWith(
             isLoading: false,
             error: result.failure.technicalMessage,
           ),
@@ -326,7 +372,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
         final holidays = result.value;
         if (holidays.isEmpty) {
           state = AsyncValue.data(
-            currentState.copyWith(
+            latestState.copyWith(
               isLoading: false,
               error: 'noHolidayDataForYear:$year',
             ),
@@ -344,7 +390,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
           }
 
           // Merge new holidays with existing ones
-          final existingHolidays = currentState.allHolidays;
+          final existingHolidays = latestState.allHolidays;
           final existingHolidayIds = existingHolidays.map((h) => h.id).toSet();
           final newHolidays = holidays
               .where((h) => !existingHolidayIds.contains(h.id))
@@ -357,7 +403,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
 
           final holidaysByDate = _groupHolidaysByDate(mergedHolidays);
           state = AsyncValue.data(
-            currentState.copyWith(
+            latestState.copyWith(
               isLoading: false,
               allHolidays: mergedHolidays,
               holidaysByDate: holidaysByDate,
@@ -367,8 +413,17 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
         }
       }
     } catch (e) {
+      if (!requestRef.mounted) {
+        return;
+      }
+      final latestState = state.value;
+      if (latestState == null ||
+          !latestState.isEnabled ||
+          latestState.selectedStateCode != currentState.selectedStateCode) {
+        return;
+      }
       state = AsyncValue.data(
-        currentState.copyWith(isLoading: false, error: e.toString()),
+        latestState.copyWith(isLoading: false, error: e.toString()),
       );
     }
   }
@@ -457,10 +512,8 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
   /// Load holidays for the current year and return the state
   Future<SchoolHolidaysUiState> _loadHolidaysForCurrentYearAndReturnState(
     String stateCode,
+    Ref initializationRef,
   ) async {
-    // Keep this build's ref: a settings change can replace the provider while
-    // its startup request is still in flight.
-    final initializationRef = ref;
     final now = DateTime.now();
     final start = DateTime(now.year, 1, 1);
     final end = DateTime(now.year, 12, 31);
