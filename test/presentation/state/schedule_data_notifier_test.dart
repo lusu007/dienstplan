@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dienstplan/core/di/riverpod_providers.dart';
 import 'package:dienstplan/domain/entities/duty_schedule_config.dart';
 import 'package:dienstplan/domain/entities/duty_type.dart';
+import 'package:dienstplan/domain/entities/meta.dart';
 import 'package:dienstplan/domain/entities/personal_calendar_entry.dart';
 import 'package:dienstplan/domain/entities/schedule.dart';
 import 'package:dienstplan/domain/entities/settings.dart';
@@ -21,6 +22,9 @@ import 'package:dienstplan/presentation/state/calendar/calendar_notifier.dart';
 import 'package:dienstplan/presentation/state/schedule_data/schedule_data_notifier.dart';
 
 class _FakeScheduleRepository implements ScheduleRepository {
+  List<Schedule> schedules = [];
+  int rangeReads = 0;
+
   @override
   Future<Result<void>> clearSchedules() async => Result.success<void>(null);
 
@@ -48,7 +52,19 @@ class _FakeScheduleRepository implements ScheduleRepository {
     required DateTime start,
     required DateTime end,
     String? configName,
-  }) async => Result.success<List<Schedule>>(const <Schedule>[]);
+  }) async {
+    rangeReads++;
+    return Result.success<List<Schedule>>(
+      schedules
+          .where(
+            (s) =>
+                (configName == null || s.configName == configName) &&
+                !s.date.isBefore(start) &&
+                !s.date.isAfter(end),
+          )
+          .toList(),
+    );
+  }
 
   @override
   Future<Result<void>> saveSchedules(List<Schedule> schedules) async =>
@@ -56,9 +72,11 @@ class _FakeScheduleRepository implements ScheduleRepository {
 }
 
 class _FakeConfigRepository implements ConfigRepository {
+  List<DutyScheduleConfig> configs = [];
+
   @override
   Future<Result<List<DutyScheduleConfig>>> getConfigs() async =>
-      Result.success<List<DutyScheduleConfig>>(const <DutyScheduleConfig>[]);
+      Result.success<List<DutyScheduleConfig>>(List.of(configs));
 
   @override
   Future<Result<DutyScheduleConfig?>> getDefaultConfig() async =>
@@ -205,4 +223,106 @@ void main() {
       isTrue,
     );
   });
+  for (final versionChange in [false, true]) {
+    test(
+      '${versionChange ? 'version change' : 'explicit invalidation'} reloads cached schedule data',
+      () async {
+        final name = versionChange
+            ? 'cache_version_change'
+            : 'cache_explicit_invalidation';
+        ScheduleDataNotifier.invalidateCacheForConfig(name);
+        addTearDown(() => ScheduleDataNotifier.invalidateCacheForConfig(name));
+        final start = DateTime(2030, 1, 1);
+        final end = DateTime(2030, 1, 31);
+        Schedule entry(bool isAllDay) => Schedule(
+          date: start,
+          service: 'Test duty',
+          isAllDay: isAllDay,
+          dutyGroupId: 'group',
+          dutyTypeId: 'duty',
+          dutyGroupName: 'Group',
+          configName: name,
+        );
+        DutyScheduleConfig config(String version) => DutyScheduleConfig(
+          version: version,
+          meta: Meta(
+            name: name,
+            description: 'Cache test',
+            startDate: start,
+            startWeekDay: 'Monday',
+            days: const [],
+          ),
+          dutyTypes: const {},
+          dutyTypeOrder: const [],
+          rhythms: const {},
+          dutyGroups: const [],
+        );
+        final schedules = _FakeScheduleRepository()..schedules = [entry(false)];
+        final configs = _FakeConfigRepository()..configs = [config('1')];
+        final generate = GenerateSchedulesUseCase(schedules, configs);
+        final container = ProviderContainer(
+          overrides: [
+            getSchedulesUseCaseProvider.overrideWith(
+              (ref) async => GetSchedulesUseCase(schedules),
+            ),
+            generateSchedulesUseCaseProvider.overrideWith(
+              (ref) async => generate,
+            ),
+            ensureMonthSchedulesUseCaseProvider.overrideWith(
+              (ref) async =>
+                  EnsureMonthSchedulesUseCase(schedules, configs, generate),
+            ),
+            getSettingsUseCaseProvider.overrideWith(
+              (ref) async => GetSettingsUseCase(_FakeSettingsRepository()),
+            ),
+            getConfigsUseCaseProvider.overrideWith(
+              (ref) async => GetConfigsUseCase(configs),
+            ),
+            listPersonalCalendarEntriesUseCaseProvider.overrideWith(
+              (ref) async => ListPersonalCalendarEntriesUseCase(
+                _FakePersonalCalendarRepository(),
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(scheduleDataProvider.future);
+        Future<void> load() => container
+            .read(scheduleDataProvider.notifier)
+            .loadSchedulesForDateRange(
+              startDate: start,
+              endDate: end,
+              configName: name,
+            );
+        bool allDay() => container
+            .read(scheduleDataProvider)
+            .value!
+            .schedules
+            .singleWhere((s) => s.configName == name)
+            .isAllDay;
+        await load();
+        expect(allDay(), isFalse);
+        final firstReads = schedules.rangeReads;
+        schedules.schedules = [entry(true)];
+        await load();
+        expect(
+          schedules.rangeReads,
+          firstReads,
+          reason: 'The range must actually be cached',
+        );
+        expect(allDay(), isFalse);
+        if (versionChange) {
+          configs.configs = [config('2')];
+          container.read(scheduleDataProvider.notifier).invalidateCache();
+          container.invalidate(scheduleDataProvider);
+          await container.read(scheduleDataProvider.future);
+        } else {
+          ScheduleDataNotifier.invalidateCacheForConfig(name);
+        }
+        await load();
+        expect(allDay(), isTrue);
+        expect(schedules.rangeReads, firstReads + 1);
+      },
+    );
+  }
 }
