@@ -4,9 +4,12 @@ import 'package:dienstplan/core/constants/schedule_constants.dart';
 import 'package:dienstplan/core/utils/logger.dart';
 import 'package:dienstplan/domain/entities/schedule.dart';
 
+// Keep configuration identity separate from date-range serialization.
+typedef _CacheKey = ({String configName, String startIso, String endIso});
+
 /// Node for LRU doubly-linked list
 class _LRUNode {
-  final String key;
+  final _CacheKey key;
   _LRUNode? prev;
   _LRUNode? next;
 
@@ -15,12 +18,12 @@ class _LRUNode {
 
 /// Manages intelligent caching of schedule data to reduce database queries
 class ScheduleCacheManager {
-  final Map<String, List<Schedule>> _cache = {};
-  final Map<String, DateTime> _cacheTimestamps = {};
-  final Map<String, DateTime> _lastAccessTimes = {};
+  final Map<_CacheKey, List<Schedule>> _cache = {};
+  final Map<_CacheKey, DateTime> _cacheTimestamps = {};
+  final Map<_CacheKey, DateTime> _lastAccessTimes = {};
 
   // LRU tracking using doubly-linked list
-  final Map<String, _LRUNode> _lruNodes = {};
+  final Map<_CacheKey, _LRUNode> _lruNodes = {};
   _LRUNode? _head;
   _LRUNode? _tail;
 
@@ -154,10 +157,10 @@ class ScheduleCacheManager {
 
   /// Clears cache for a specific config
   void clearCacheForConfig(String configName) {
-    final keysToRemove = <String>[];
+    final keysToRemove = <_CacheKey>[];
 
     for (final key in _cache.keys) {
-      if (key.contains('_${configName}_')) {
+      if (key.configName == configName) {
         keysToRemove.add(key);
       }
     }
@@ -185,7 +188,7 @@ class ScheduleCacheManager {
   /// Performs cleanup of expired and unused entries
   void _performCleanup() {
     final now = DateTime.now();
-    final keysToRemove = <String>[];
+    final keysToRemove = <_CacheKey>[];
 
     // Remove expired entries
     for (final entry in _cacheTimestamps.entries) {
@@ -214,15 +217,23 @@ class ScheduleCacheManager {
     }
   }
 
-  void _removeCacheEntry(String key) {
+  void _removeCacheEntry(_CacheKey key) {
     _cache.remove(key);
     _cacheTimestamps.remove(key);
     _lastAccessTimes.remove(key);
     _removeFromLRU(key);
   }
 
-  String _generateKey(DateTime startDate, DateTime endDate, String configName) {
-    return '${configName}_${startDate.toIso8601String()}_${endDate.toIso8601String()}';
+  _CacheKey _generateKey(
+    DateTime startDate,
+    DateTime endDate,
+    String configName,
+  ) {
+    return (
+      configName: configName,
+      startIso: startDate.toIso8601String(),
+      endIso: endDate.toIso8601String(),
+    );
   }
 
   /// Gets cache statistics
@@ -250,7 +261,7 @@ class ScheduleCacheManager {
   }
 
   /// Adds a key to the head of the LRU list
-  void _addToHead(String key) {
+  void _addToHead(_CacheKey key) {
     final node = _LRUNode(key);
     _lruNodes[key] = node;
 
@@ -264,7 +275,7 @@ class ScheduleCacheManager {
   }
 
   /// Moves an existing key to the head of the LRU list
-  void _moveToHead(String key) {
+  void _moveToHead(_CacheKey key) {
     final node = _lruNodes[key];
     if (node == null) {
       _addToHead(key);
@@ -294,7 +305,7 @@ class ScheduleCacheManager {
   }
 
   /// Removes a key from the LRU list
-  void _removeFromLRU(String key) {
+  void _removeFromLRU(_CacheKey key) {
     final node = _lruNodes.remove(key);
     if (node == null) return;
 
