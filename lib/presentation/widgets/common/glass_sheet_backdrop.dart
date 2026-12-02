@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:developer' as dev;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dienstplan/core/constants/glass_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/foundation.dart';
 
 /// Prepares the last settled app frame for translucent modal sheets.
 ///
@@ -28,7 +30,7 @@ class AppGlassSheetHost extends StatefulWidget {
 class _AppGlassSheetHostState extends State<AppGlassSheetHost>
     with WidgetsBindingObserver {
   static const _idleDelay = Duration(milliseconds: 300);
-  // Two RGBA images occupy at most ~36 MB before renderer overhead.
+  // Cap the sharp scene at ~18 MB; the blurred copy uses at most 1x density.
   static const _maxPixels = 4500000;
   final _captureKey = GlobalKey();
   final _sessions = <GlassSheetSession>{};
@@ -255,11 +257,18 @@ class _AppGlassSheetSceneState extends State<AppGlassSheetScene> {
 }
 
 class GlassSheetSnapshot {
-  GlassSheetSnapshot(this.original, this.blurred, this.origin, this.ratio);
+  GlassSheetSnapshot(
+    this.original,
+    this.blurred,
+    this.origin,
+    this.ratio, {
+    double? blurredRatio,
+  }) : blurredRatio = blurredRatio ?? ratio;
   final ui.Image original;
   final ui.Image blurred;
   final Offset origin;
   final double ratio;
+  final double blurredRatio;
   bool _disposed = false;
 
   static Future<GlassSheetSnapshot> capture(
@@ -267,32 +276,93 @@ class GlassSheetSnapshot {
     double ratio,
   ) async {
     final origin = boundary.localToGlobal(Offset.zero);
-    final original = await boundary.toImage(pixelRatio: ratio);
-    final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawImage(
-      original,
-      Offset.zero,
-      Paint()
-        ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: glassSurfaceBlurBottomSheet * ratio,
-          sigmaY: glassSurfaceBlurBottomSheet * ratio,
-          tileMode: TileMode.clamp,
-        ),
-    );
-    final picture = recorder.endRecording();
+    final originalTrace = kProfileMode
+        ? (dev.TimelineTask()..start('GlassSnapshot.original'))
+        : null;
+    late final ui.Image original;
     try {
-      final blurred = await picture.toImage(original.width, original.height);
-      return GlassSheetSnapshot(original, blurred, origin, ratio);
+      original = await boundary.toImage(pixelRatio: ratio);
+    } finally {
+      originalTrace?.finish();
+    }
+    // Blur removes high-frequency detail: retain the sharp scene's density,
+    // but rasterize its soft copy at no more than one pixel per logical pixel.
+    final blurredRatio = math.min(ratio, 1.0);
+    final blurScale = blurredRatio / ratio;
+    final blurredWidth = (original.width * blurScale).ceil();
+    final blurredHeight = (original.height * blurScale).ceil();
+    final blurTrace = kProfileMode
+        ? (dev.TimelineTask()..start('GlassSnapshot.blur'))
+        : null;
+    ui.Image? downsampled;
+    try {
+      if (blurScale < 1) {
+        final recorder = ui.PictureRecorder();
+        Canvas(recorder).drawImageRect(
+          original,
+          Rect.fromLTWH(
+            0,
+            0,
+            original.width.toDouble(),
+            original.height.toDouble(),
+          ),
+          Rect.fromLTWH(
+            0,
+            0,
+            blurredWidth.toDouble(),
+            blurredHeight.toDouble(),
+          ),
+          Paint()..filterQuality = FilterQuality.medium,
+        );
+        final picture = recorder.endRecording();
+        try {
+          downsampled = await picture.toImage(blurredWidth, blurredHeight);
+        } finally {
+          picture.dispose();
+        }
+      }
+      // Blur only after resizing, without a canvas/image transform, so sigma
+      // is expressed directly in the target image's pixels.
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawImage(
+        downsampled ?? original,
+        Offset.zero,
+        Paint()
+          ..imageFilter = ui.ImageFilter.blur(
+            sigmaX: glassSurfaceBlurBottomSheet * blurredRatio,
+            sigmaY: glassSurfaceBlurBottomSheet * blurredRatio,
+            tileMode: TileMode.clamp,
+          ),
+      );
+      final picture = recorder.endRecording();
+      try {
+        final blurred = await picture.toImage(blurredWidth, blurredHeight);
+        return GlassSheetSnapshot(
+          original,
+          blurred,
+          origin,
+          ratio,
+          blurredRatio: blurredRatio,
+        );
+      } finally {
+        picture.dispose();
+      }
     } catch (_) {
       original.dispose();
       rethrow;
     } finally {
-      picture.dispose();
+      downsampled?.dispose();
+      blurTrace?.finish();
     }
   }
 
-  GlassSheetSnapshot clone() =>
-      GlassSheetSnapshot(original.clone(), blurred.clone(), origin, ratio);
+  GlassSheetSnapshot clone() => GlassSheetSnapshot(
+    original.clone(),
+    blurred.clone(),
+    origin,
+    ratio,
+    blurredRatio: blurredRatio,
+  );
   void dispose() {
     if (_disposed) return;
     _disposed = true;
@@ -422,10 +492,10 @@ class _BackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final origin = screenOrigin() - snapshot.origin;
     final source = Rect.fromLTWH(
-      origin.dx * snapshot.ratio,
-      origin.dy * snapshot.ratio,
-      size.width * snapshot.ratio,
-      size.height * snapshot.ratio,
+      origin.dx * snapshot.blurredRatio,
+      origin.dy * snapshot.blurredRatio,
+      size.width * snapshot.blurredRatio,
+      size.height * snapshot.blurredRatio,
     );
     canvas.drawImageRect(
       snapshot.blurred,
