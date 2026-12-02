@@ -170,32 +170,42 @@ Future<_Schedules> _open(
 }
 
 void main() {
-  testWidgets('quick reversals refresh only the latest settled backdrop', (
+  testWidgets('quick reversals request only the latest settled backdrop', (
     tester,
   ) async {
     await _open(tester, preparedBackground: true);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SchedulesBottomSheet)),
+      listen: false,
+    );
     final session = GlassSheetScope.maybeOf(
       tester.element(find.byType(SchedulesBottomSheet)),
     )!;
-    final capture = session.captureScene!;
-    var captures = 0;
-    session.captureScene = (ratio) {
-      captures++;
-      return capture(ratio);
+    final capturedDays = <DateTime?>[];
+    session.captureScene = (_) async {
+      capturedDays.add(
+        container.read(scheduleCoordinatorProvider).value?.selectedDay,
+      );
+      // Exercise refresh completion without moving the debounce timer into
+      // runAsync's wall clock for GPU image readback. Real capture is covered
+      // by the prepared-sheet image/selection test below.
+      return session.snapshot!.clone();
     };
-    await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Nächster Tag'));
-      await tester.pumpAndSettle();
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(captures, 0);
-      await tester.tap(find.byTooltip('Vorheriger Tag'));
-      await tester.pumpAndSettle();
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      await tester.pump();
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await tester.pumpAndSettle();
-    });
-    expect(captures, 1);
+    await tester.tap(find.byTooltip('Nächster Tag'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(capturedDays, isEmpty);
+    await tester.tap(find.byTooltip('Vorheriger Tag'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 179));
+    expect(capturedDays, isEmpty);
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+    expect(capturedDays, [day]);
     expect(
       find.text('Calendar selected 15', skipOffstage: false),
       findsOneWidget,
