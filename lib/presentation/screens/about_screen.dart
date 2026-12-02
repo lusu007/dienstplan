@@ -44,7 +44,13 @@ class AboutScreen extends StatelessWidget {
         Center(
           child: Column(
             children: [
-              Image.asset(AppInfo.appIconPath, width: 80, height: 80),
+              Image.asset(
+                AppInfo.appIconPath,
+                width: 80,
+                height: 80,
+                cacheWidth: 80,
+                useLogicalCacheSize: true,
+              ),
               const SizedBox(height: 16),
               Text(
                 AppInfo.appName,

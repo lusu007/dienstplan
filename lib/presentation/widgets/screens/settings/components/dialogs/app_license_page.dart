@@ -219,7 +219,13 @@ class _LicenseAppHeader extends StatelessWidget {
           if (appIconPath != null)
             Padding(
               padding: const EdgeInsets.only(right: glassSpacingMd),
-              child: Image.asset(appIconPath!, width: 44, height: 44),
+              child: Image.asset(
+                appIconPath!,
+                width: 44,
+                height: 44,
+                cacheWidth: 44,
+                useLogicalCacheSize: true,
+              ),
             ),
           Expanded(
             child: Column(

@@ -21,12 +21,16 @@ void main() {
         final pictures = <ui.Picture>{};
         final messenger =
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        final decodedSizes = <ui.Size>[];
         var sharedImage = false;
         var createdImages = 0;
         int? imagesAtShare;
         int? picturesAtShare;
         ui.Image.onCreate = (image) {
           createdImages++;
+          decodedSizes.add(
+            ui.Size(image.width.toDouble(), image.height.toDouble()),
+          );
           images.add(image);
         };
         ui.Image.onDispose = images.remove;
@@ -73,6 +77,9 @@ void main() {
             if (paths != null && paths.isNotEmpty) {
               final bytes = await File(paths.single as String).readAsBytes();
               expect(bytes.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);
+              final header = ByteData.sublistView(bytes);
+              expect(header.getUint32(16), 1080);
+              expect(header.getUint32(20), 1920);
               sharedImage = true;
             }
             return 'dev.fluttercommunity.plus/share/unavailable';
@@ -83,6 +90,8 @@ void main() {
 
         expect(sharedImage, !failToSave);
         expect(createdImages, greaterThanOrEqualTo(2));
+        expect(decodedSizes, contains(const ui.Size(480, 480)));
+        expect(decodedSizes, isNot(contains(const ui.Size(1024, 1024))));
         expect(imagesAtShare, 0);
         expect(picturesAtShare, 0);
         expect(

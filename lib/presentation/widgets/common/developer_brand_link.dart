@@ -27,6 +27,8 @@ class DeveloperBrandLink extends StatelessWidget {
               AppInfo.developerLogoPath,
               width: compact ? 24 : 40,
               height: compact ? 24 : 40,
+              cacheWidth: compact ? 24 : 40,
+              useLogicalCacheSize: true,
               excludeFromSemantics: true,
             ),
             SizedBox(width: compact ? 8 : 12),
