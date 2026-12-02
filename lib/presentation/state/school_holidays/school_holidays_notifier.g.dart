@@ -35,7 +35,7 @@ final class SchoolHolidaysNotifierProvider
 }
 
 String _$schoolHolidaysNotifierHash() =>
-    r'1aadbe306156e79e267c8e0a3c108a931a2f1616';
+    r'4cab63a7907dc2b7a668489124b8157730b89bc7';
 
 abstract class _$SchoolHolidaysNotifier
     extends $AsyncNotifier<SchoolHolidaysUiState> {
