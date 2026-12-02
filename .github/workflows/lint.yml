@@ -56,7 +56,7 @@ jobs:
       - name: 🧪 Run tests
         run: flutter test --no-pub
 
-      - name: Test release symbol archive validation
+      - name: Test Android release validation scripts
         run: python3 -m unittest discover -s .github/scripts/tests
 
       - name: 🔍 Analyze project source
@@ -94,6 +94,124 @@ jobs:
       - name: Run Android unit tests
         working-directory: android
         run: ./gradlew test
+
+  android-release:
+    name: Verify optimized Android release artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install artifact verification tools
+        run: |
+          sdkmanager 'build-tools;36.0.0'
+          curl --fail --location --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            --output "$RUNNER_TEMP/bundletool.jar"
+
+      - name: Build releases with an ephemeral test key
+        run: bash .github/scripts/build-android-ci-release.sh "$RUNNER_TEMP/bundletool.jar"
+
+      - name: Verify R8, DEX budget, ELF and ZIP alignment
+        run: |
+          python3 .github/scripts/verify_android_release.py \
+            --apk build/ci-release/app-prod-release.apk \
+            --bundle build/ci-release/app-prod-release.aab \
+            --bundle-apk build/ci-release/universal.apk \
+            --apk-mapping-dir build/ci-release/apk \
+            --bundle-mapping-dir build/ci-release/aab \
+            --zipalign "$ANDROID_HOME/build-tools/36.0.0/zipalign" \
+            > build/ci-release/verification.json
+          cat build/ci-release/verification.json
+
+      - name: Preserve verified APK for the emulator
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-release-16kb
+          path: |
+            build/ci-release/universal.apk
+            build/ci-release/verification.json
+          if-no-files-found: error
+          retention-days: 7
+
+  android-16kb:
+    name: Smoke test Android release on 16 KB pages
+    needs: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ANDROID_SERIAL: emulator-5554
+      MAESTRO_CLI_NO_ANALYTICS: 'true'
+      MAESTRO_DISABLE_UPDATE_CHECK: 'true'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Download verified release APK
+        uses: actions/download-artifact@v8
+        with:
+          name: android-release-16kb
+          path: build/ci-release
+
+      - name: Enable KVM on the disposable runner
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Maestro CLI
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip \
+            --output "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
+          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run release startup and setup navigation on a 16 KB emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          target: google_apis_ps16k
+          arch: x86_64
+          profile: pixel_2
+          ram-size: 3072M
+          port: 5554
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash .github/scripts/smoke-android-16kb.sh build/ci-release/universal.apk
+
+      - name: Preserve emulator smoke-test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-16kb-smoke-diagnostics
+          path: build/16kb-smoke/
+          if-no-files-found: warn
+          retention-days: 7
 
   ios-build:
     name: Build unsigned iOS app
