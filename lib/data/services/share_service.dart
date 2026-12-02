@@ -96,9 +96,14 @@ class ShareService {
   /// This method creates a visually appealing image with the share text that can
   /// be shared to WhatsApp Status and other platforms that prefer media content.
   Future<File> _createShareImage(String text, AppLocalizations l10n) async {
+    final recorder = ui.PictureRecorder();
+    ui.Codec? logoCodec;
+    ui.Image? decodedLogo;
+    ui.Picture? recordedPicture;
+    ui.Image? renderedImage;
+    TextPainter? shareTextPainter;
     try {
       // Create a canvas to draw the image
-      final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder);
 
       // Image dimensions optimized for mobile sharing and WhatsApp Status
@@ -145,8 +150,10 @@ class ShareService {
         final ui.Codec codec = await ui.instantiateImageCodec(
           logoData.buffer.asUint8List(),
         );
+        logoCodec = codec;
         final ui.FrameInfo frameInfo = await codec.getNextFrame();
         final ui.Image logoImage = frameInfo.image;
+        decodedLogo = logoImage;
 
         final Rect logoRect = Rect.fromCenter(
           center: const Offset(width / 2, height * 0.25),
@@ -208,6 +215,7 @@ class ShareService {
         textDirection: TextDirection.ltr,
         maxLines: null,
       );
+      shareTextPainter = textPainter;
 
       textPainter.layout(maxWidth: width * 0.85);
 
@@ -233,7 +241,9 @@ class ShareService {
 
       // Convert to image
       final picture = recorder.endRecording();
+      recordedPicture = picture;
       final img = await picture.toImage(width.toInt(), height.toInt());
+      renderedImage = img;
       final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
       final Uint8List pngBytes = byteData!.buffer.asUint8List();
 
@@ -249,6 +259,15 @@ class ShareService {
     } catch (e, stackTrace) {
       AppLogger.e('ShareService: Error creating share image', e, stackTrace);
       rethrow;
+    } finally {
+      renderedImage?.dispose();
+      recordedPicture?.dispose();
+      if (recorder.isRecording) {
+        recorder.endRecording().dispose();
+      }
+      shareTextPainter?.dispose();
+      decodedLogo?.dispose();
+      logoCodec?.dispose();
     }
   }
 

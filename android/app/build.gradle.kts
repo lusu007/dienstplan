@@ -62,8 +62,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
         debug {
             isDebuggable = true
@@ -89,7 +89,7 @@ android {
             enableSplit = false
         }
         density {
-            enableSplit = false
+            enableSplit = true
         }
         abi {
             enableSplit = true
