@@ -458,6 +458,9 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
   Future<SchoolHolidaysUiState> _loadHolidaysForCurrentYearAndReturnState(
     String stateCode,
   ) async {
+    // Keep this build's ref: a settings change can replace the provider while
+    // its startup request is still in flight.
+    final initializationRef = ref;
     final now = DateTime.now();
     final start = DateTime(now.year, 1, 1);
     final end = DateTime(now.year, 12, 31);
@@ -468,6 +471,10 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
         startDate: start,
         endDate: end,
       );
+
+      if (!initializationRef.mounted) {
+        return SchoolHolidaysUiState.initial();
+      }
 
       if (result.isFailure) {
         AppLogger.e(
@@ -486,6 +493,10 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
       // Set the refresh timestamp when holidays are loaded
       final refreshTime = DateTime.now();
       final Result<Settings?> loaded = await _getSettingsUseCase.execute();
+      // Settings may have changed while that final read was pending as well.
+      if (!initializationRef.mounted) {
+        return SchoolHolidaysUiState.initial();
+      }
       final Settings? settings = loaded.valueIfSuccess;
       if (loaded.isSuccess && settings != null) {
         final updatedSettings = settings.copyWith(
