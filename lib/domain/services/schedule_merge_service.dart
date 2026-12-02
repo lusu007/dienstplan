@@ -1,3 +1,4 @@
+import 'package:dienstplan/core/utils/calendar_date_math.dart';
 import 'package:dienstplan/domain/entities/schedule.dart';
 import 'package:dienstplan/domain/value_objects/date_range.dart';
 
@@ -56,17 +57,13 @@ class ScheduleMergeService {
     required DateRange range,
     required String replaceConfigName,
   }) {
-    // Build a set of keys to replace inside the range for the given config
-    final Set<String> replaceKeys = <String>{};
-    for (final Schedule s in incoming) {
-      if (s.configName == replaceConfigName && range.containsDate(s.date)) {
-        replaceKeys.add(_keyOf(s));
-      }
-    }
-
+    // Match SQLite's date_ymd bounds, independent of time and UTC/local storage.
+    final DateTime start = utcCalendarDateOnly(range.start);
+    final DateTime end = utcCalendarDateOnly(range.end);
     final Map<String, Schedule> result = <String, Schedule>{};
     for (final Schedule s in existing) {
-      final bool inRange = range.containsDate(s.date);
+      final DateTime day = utcCalendarDateOnly(s.date);
+      final bool inRange = !day.isBefore(start) && !day.isAfter(end);
       if (!(inRange && s.configName == replaceConfigName)) {
         // keep all outside the replace window or different config
         result[_keyOf(s)] = s;
