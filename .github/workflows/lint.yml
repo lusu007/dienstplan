@@ -199,7 +199,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           ram-size: 3072M
-          port: 5554
+          emulator-port: 5554
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash .github/scripts/smoke-android-16kb.sh build/ci-release/universal.apk

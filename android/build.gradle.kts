@@ -15,6 +15,14 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 
+    listOf("com.android.application", "com.android.library").forEach { androidPlugin ->
+        pluginManager.withPlugin(androidPlugin) {
+            dependencies.constraints.add("implementation", "androidx.lifecycle:lifecycle-runtime-ktx:2.11.1") {
+                because("Lifecycle 2.7 bundles lint checks that are incompatible with AGP 9.5")
+            }
+        }
+    }
+
     pluginManager.withPlugin("com.android.library") {
         dependencies.constraints.add("testImplementation", "org.robolectric:robolectric:4.18.1") {
             because("Android plugin unit tests need a Robolectric runner that supports Java 25")
