@@ -24,6 +24,76 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final scenario in [
+    (
+      name: 'portrait cutout',
+      size: const Size(400, 850),
+      insets: const EdgeInsets.only(top: 44, bottom: 24),
+    ),
+    (
+      name: 'landscape left cutout',
+      size: const Size(850, 400),
+      insets: const EdgeInsets.fromLTRB(44, 24, 0, 24),
+    ),
+    (
+      name: 'landscape right cutout',
+      size: const Size(850, 400),
+      insets: const EdgeInsets.fromLTRB(0, 24, 44, 24),
+    ),
+  ]) {
+    for (final brightness in Brightness.values) {
+      for (final keyboardInset in [0.0, 180.0]) {
+        testWidgets(
+          '${scenario.name} keeps header and input visible ($brightness, keyboard: $keyboardInset)',
+          (tester) async {
+            tester.view.devicePixelRatio = 1;
+            tester.view.physicalSize = scenario.size;
+            addTearDown(tester.view.reset);
+            const inputKey = Key('edge-input');
+            await tester.pumpWidget(
+              ProviderScope(
+                overrides: [partnerProvider.overrideWith(_Partner.new)],
+                child: _host(
+                  bottomInset: scenario.insets.bottom,
+                  systemInsets: scenario.insets,
+                  keyboardInset: keyboardInset,
+                  brightness: brightness,
+                  child: const GlassScreenScaffold(
+                    title: 'Edge test',
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: TextField(key: inputKey),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final input = tester.getRect(find.byKey(inputKey));
+            final title = tester.getRect(find.text('Edge test'));
+            expect(title.top, greaterThanOrEqualTo(scenario.insets.top));
+            expect(input.left, closeTo(scenario.insets.left, 0.01));
+            expect(
+              input.right,
+              closeTo(scenario.size.width - scenario.insets.right, 0.01),
+            );
+            expect(
+              input.bottom,
+              closeTo(
+                scenario.size.height -
+                    (keyboardInset > 0
+                        ? keyboardInset
+                        : scenario.insets.bottom),
+                0.01,
+              ),
+            );
+            expect(input.top, greaterThanOrEqualTo(title.bottom));
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+  }
   for (final bottomInset in <double>[0, 24, 48]) {
     testWidgets('screen content clears a $bottomInset navigation inset', (
       tester,
@@ -135,22 +205,29 @@ void main() {
   }
 }
 
-Widget _host({required double bottomInset, required Widget child}) =>
-    MaterialApp(
-      theme: ThemeData(brightness: Brightness.dark),
-      localizationsDelegates: appLocalizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: appTestBuilder(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            padding: EdgeInsets.only(bottom: bottomInset),
-            viewPadding: EdgeInsets.only(bottom: bottomInset),
-          ),
-          child: child!,
-        ),
+Widget _host({
+  required double bottomInset,
+  required Widget child,
+  EdgeInsets? systemInsets,
+  double keyboardInset = 0,
+  Brightness brightness = Brightness.dark,
+}) => MaterialApp(
+  theme: ThemeData(brightness: brightness),
+  localizationsDelegates: appLocalizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  builder: appTestBuilder(
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        padding: (systemInsets ?? EdgeInsets.only(bottom: bottomInset))
+            .copyWith(bottom: keyboardInset > 0 ? 0 : bottomInset),
+        viewPadding: systemInsets ?? EdgeInsets.only(bottom: bottomInset),
+        viewInsets: EdgeInsets.only(bottom: keyboardInset),
       ),
-      home: child,
-    );
+      child: child!,
+    ),
+  ),
+  home: child,
+);
 
 class _Partner extends PartnerNotifier {
   @override
