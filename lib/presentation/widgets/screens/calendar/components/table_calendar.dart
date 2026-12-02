@@ -9,14 +9,14 @@ import 'package:dienstplan/presentation/widgets/screens/calendar/components/cale
 import 'package:dienstplan/core/constants/calendar_config.dart';
 import 'package:dienstplan/presentation/widgets/screens/calendar/utils/calendar_layout_utils.dart';
 
-/// Month-only table calendar that stretches its rows to fill the vertical
-/// space it is given by the parent layout.
+/// Month-only table calendar that fills the available height and scrolls
+/// vertically when its content needs more room.
 ///
 /// [onDaySelected] is fired after the coordinator has been updated so the
 /// parent can trigger UI reactions (e.g. opening the schedules dialog).
 class CalendarTable extends ConsumerWidget {
-  /// Lower bound when there is enough vertical space (comfortable cells).
-  static const double _preferredFloorRowHeight = 32.0;
+  static const double _minimumFullRowHeight = 70.0;
+  static const double _minimumCompactRowHeight = 48.0;
   static const double _maxRowHeight = 140.0;
 
   final ValueChanged<DateTime> onPageChanged;
@@ -47,7 +47,16 @@ class CalendarTable extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final double available = constraints.maxHeight;
-        final double rowHeight = _resolveRowHeight(available, weekRows);
+        final double minimumRowHeight = _minimumRowHeight(
+          context,
+          dayData,
+          focusedDay,
+        );
+        final double rowHeight = _resolveRowHeight(
+          available,
+          weekRows,
+          minimumRowHeight,
+        );
         final double cellHeight = rowHeight - 4.0; // account for 2px margins
 
         final String stableCalendarKey = _calendarTableKey(
@@ -57,7 +66,7 @@ class CalendarTable extends ConsumerWidget {
           rowHeight: rowHeight,
         );
 
-        return RepaintBoundary(
+        final calendar = RepaintBoundary(
           child: tc.TableCalendar(
             key: ValueKey<String>(stableCalendarKey),
             firstDay: CalendarConfig.firstDay,
@@ -65,6 +74,7 @@ class CalendarTable extends ConsumerWidget {
             focusedDay: focusedDay,
             calendarFormat: tc.CalendarFormat.month,
             availableCalendarFormats: const {tc.CalendarFormat.month: ''},
+            availableGestures: tc.AvailableGestures.horizontalSwipe,
             startingDayOfWeek: CalendarConfig.startingDayOfWeek,
             headerVisible: false,
             daysOfWeekHeight: CalendarConfig.kDaysOfWeekRowHeight,
@@ -97,26 +107,74 @@ class CalendarTable extends ConsumerWidget {
             locale: Localizations.localeOf(context).languageCode,
           ),
         );
+        final double contentHeight =
+            CalendarConfig.kDaysOfWeekRowHeight + weekRows * rowHeight;
+        if (available.isFinite && contentHeight > available) {
+          return SingleChildScrollView(
+            key: ValueKey(
+              'calendar-scroll_${focusedDay.year}_${focusedDay.month}',
+            ),
+            physics: const ClampingScrollPhysics(),
+            child: SizedBox(height: contentHeight, child: calendar),
+          );
+        }
+        return calendar;
       },
     );
   }
 
-  double _resolveRowHeight(double availableHeight, int weekRows) {
+  double _minimumRowHeight(
+    BuildContext context,
+    CalendarDayRenderingData data,
+    DateTime focusedDay,
+  ) {
+    final double scale = math.max(
+      1.0,
+      MediaQuery.textScalerOf(context).scale(16) / 16,
+    );
+    if (useCompactDutyStripes) {
+      return _minimumCompactRowHeight * scale;
+    }
+    var maxPersonalEntries = 0;
+    // Adjacent pages are laid out during a horizontal drag, before focus changes.
+    for (final offset in [-1, 0, 1]) {
+      final first = DateTime(focusedDay.year, focusedDay.month + offset, 1);
+      final int leading =
+          (first.weekday -
+              (CalendarConfig.startingDayOfWeek.index + DateTime.monday)) %
+          7;
+      final int rows = getWeekRowsForMonth(
+        first,
+        starting: CalendarConfig.startingDayOfWeek,
+      );
+      for (var i = 0; i < rows * 7; i++) {
+        final day = DateTime(first.year, first.month, first.day - leading + i);
+        maxPersonalEntries = math.max(
+          maxPersonalEntries,
+          data.scheduleLookup?.personalSchedulesForDay(day).length ?? 0,
+        );
+      }
+    }
+    return (_minimumFullRowHeight + maxPersonalEntries * 14) * scale;
+  }
+
+  double _resolveRowHeight(
+    double availableHeight,
+    int weekRows,
+    double minimumRowHeight,
+  ) {
     if (!availableHeight.isFinite || availableHeight <= 0 || weekRows <= 0) {
-      return _preferredFloorRowHeight;
+      return minimumRowHeight;
     }
     final double rawRowHeight =
         (availableHeight - CalendarConfig.kDaysOfWeekRowHeight) / weekRows;
     if (rawRowHeight <= 0) {
-      return _preferredFloorRowHeight;
+      return minimumRowHeight;
     }
-    // Never force rows taller than fits (e.g. keyboard shrinks height). Older
-    // logic used a high minimum (78) which caused RenderFlex overflow.
-    final double clamped = rawRowHeight.clamp(
-      _preferredFloorRowHeight,
-      _maxRowHeight,
+    return rawRowHeight.clamp(
+      minimumRowHeight,
+      math.max(_maxRowHeight, minimumRowHeight),
     );
-    return math.min(clamped, rawRowHeight);
   }
 }
 
