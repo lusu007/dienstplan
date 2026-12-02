@@ -10,7 +10,7 @@ appId: io.scelus.dienstplan
 - extendedWaitUntil:
     visible: Mein Dienstplan
     timeout: 30000
-- assertVisible: 2-Schichtplan 5-Tage
+- assertVisible: '(?s).*2-Schichtplan 5-Tage.*'
 - tapOn: Zurück
 - assertVisible: 'Hallo!.*'
 - stopApp

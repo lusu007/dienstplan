@@ -5,13 +5,26 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 bundletool="${1:?Pass the bundletool JAR path}"
 keystore="$repo_root/android/app/keystore.jks"
-if [[ -e "$keystore" ]]; then
+if [[ -e "$keystore" || -L "$keystore" ]]; then
   printf 'CI release build failed (reason=existing_keystore, path=%s)\n' "$keystore" >&2
   exit 1
 fi
-trap 'rm -f "$keystore"' EXIT
-keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+key_dir="$(mktemp -d)"
+owns_keystore=false
+cleanup() {
+  if [[ "$owns_keystore" == true ]]; then
+    rm -f "$keystore"
+  fi
+  rm -rf "$key_dir"
+}
+trap cleanup EXIT
+keytool -genkeypair -keystore "$key_dir/ci.jks" -storepass android -keypass android \
   -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Android CI Test'
+if ! ln -s "$key_dir/ci.jks" "$keystore"; then
+  printf 'CI release build failed (reason=signing_path_already_acquired, path=%s)\n' "$keystore" >&2
+  exit 1
+fi
+owns_keystore=true
 ANDROID_KEYSTORE_BASE64="$(base64 < "$keystore" | tr -d '\n')"
 export ANDROID_KEYSTORE_BASE64
 export ANDROID_KEYSTORE_PASSWORD=android ANDROID_KEY_ALIAS=ci ANDROID_KEY_PASSWORD=android
