@@ -25,13 +25,13 @@ class _SettingsFooterState extends State<SettingsFooter> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const DeveloperBrandLink(compact: true),
-        const SizedBox(height: glassSpacingSm),
         GestureDetector(
           onTap: _handleFooterTap,
           behavior: HitTestBehavior.opaque,
           child: Text(l10n.weLoveOss, style: footerStyle),
         ),
+        const SizedBox(height: glassSpacingSm),
+        const DeveloperBrandLink(compact: true),
       ],
     );
   }
