@@ -12,43 +12,31 @@ import 'package:dienstplan/core/di/riverpod_providers.dart';
 import 'package:dienstplan/presentation/state/calendar/calendar_split_layout_notifier.dart';
 import 'package:dienstplan/presentation/state/settings/settings_notifier.dart';
 import 'package:dienstplan/presentation/state/schedule/schedule_coordinator_notifier.dart';
-import 'package:dienstplan/presentation/state/school_holidays/school_holidays_notifier.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:dienstplan/domain/use_cases/get_settings_use_case.dart';
-import 'package:dienstplan/domain/entities/settings.dart' as domain;
 
 class AppInitializer {
   static bool _sentryInitialized = false;
-  static Future<ProviderContainer> initialize() async {
+  static Future<ProviderContainer> initialize({
+    ProviderContainer? container,
+  }) async {
     SentryWidgetsFlutterBinding.ensureInitialized();
 
     // Initialize logger first
     await AppLogger.initialize();
     AppLogger.i('Starting Dienstplan application');
 
-    // Create ProviderContainer to pre-warm services during bootstrap
-    final container = ProviderContainer();
+    // Reuse an injected container or create one for the app bootstrap.
+    final appContainer = container ?? ProviderContainer();
     // Warm critical services
-    await container.read(sentryServiceProvider.future);
-    await container.read(languageServiceProvider.future);
-    await container
+    await appContainer.read(sentryServiceProvider.future);
+    await appContainer.read(languageServiceProvider.future);
+    await appContainer
         .read(calendarSplitLayoutProvider.notifier)
         .hydrateFromPrefs();
     // Pre-warm settings to avoid theme flash on startup
-    await container.read(settingsProvider.future);
-    // Conditionally pre-warm school holidays using domain settings
-    final GetSettingsUseCase getSettingsUseCase = await container.read(
-      getSettingsUseCaseProvider.future,
-    );
-    final settingsResult = await getSettingsUseCase.execute();
-    final domain.Settings? settings = settingsResult.isFailure
-        ? null
-        : settingsResult.valueIfSuccess;
-    if (settings?.showSchoolHolidays == true &&
-        settings?.schoolHolidayStateCode != null &&
-        settings!.schoolHolidayStateCode!.isNotEmpty) {
-      await container.read(schoolHolidaysProvider.future);
-    }
+    await appContainer.read(settingsProvider.future);
+    // Holiday data loads through the calendar's provider subscription. It must
+    // not delay the first frame when a cache miss needs a network request.
 
     // Initialize heavy tasks after first frame to avoid jank
     SchedulerBinding.instance.addPostFrameCallback((_) async {
@@ -68,7 +56,7 @@ class AppInitializer {
               data: const <String, dynamic>{'phase': 'post_frame'},
             );
             // Warm up database lazily
-            await container.read(databaseServiceProvider.future);
+            await appContainer.read(databaseServiceProvider.future);
             await SentryTelemetry.recordBreadcrumb(
               category: 'app.lifecycle',
               message: 'Database pre-warm completed',
@@ -82,7 +70,7 @@ class AppInitializer {
                   operation: 'app.init',
                   data: const <String, dynamic>{'phase': 'post_frame'},
                   run: (_) async {
-                    await container.read(scheduleCoordinatorProvider.future);
+                    await appContainer.read(scheduleCoordinatorProvider.future);
                   },
                 );
                 await SentryTelemetry.recordBreadcrumb(
@@ -130,7 +118,7 @@ class AppInitializer {
       }
     });
 
-    return container;
+    return appContainer;
   }
 
   static Future<void> initializeSentry(
