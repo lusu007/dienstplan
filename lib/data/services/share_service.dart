@@ -149,6 +149,8 @@ class ShareService {
         final ByteData logoData = await rootBundle.load(AppInfo.appIconPath);
         final ui.Codec codec = await ui.instantiateImageCodec(
           logoData.buffer.asUint8List(),
+          targetWidth: logoSize.toInt(),
+          allowUpscaling: false,
         );
         logoCodec = codec;
         final ui.FrameInfo frameInfo = await codec.getNextFrame();
