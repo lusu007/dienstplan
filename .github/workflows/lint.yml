@@ -121,7 +121,7 @@ jobs:
 
       - name: Install artifact verification tools
         run: |
-          sdkmanager 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
           curl --fail --location --retry 3 \
             https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
             --output "$RUNNER_TEMP/bundletool.jar"
