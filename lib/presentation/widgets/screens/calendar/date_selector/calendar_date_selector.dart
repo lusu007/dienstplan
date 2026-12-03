@@ -288,6 +288,23 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
     child: AppSheetHandle(),
   );
 
+  void _changePickerPage(PageController controller, int direction) {
+    final targetPage = controller.page!.round() + direction;
+    final reduceMotion =
+        MediaQuery.disableAnimationsOf(context) ||
+        MediaQuery.reduceMotionOf(context) ||
+        MediaQuery.accessibleNavigationOf(context);
+    if (reduceMotion) {
+      controller.jumpToPage(targetPage);
+    } else {
+      controller.animateToPage(
+        targetPage,
+        duration: kAnimDefault,
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   Widget _buildMonthHeader(StateSetter setModalState) {
     final String yearText = _displayedYear.toString();
     return _buildPickerHeader(
@@ -296,18 +313,12 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
       rightTooltip: AppLocalizations.of(context).nextYearTooltip,
       onLeft: _displayedYear > _minYear && _monthPageController != null
           ? () {
-              _monthPageController!.previousPage(
-                duration: kAnimDefault,
-                curve: Curves.easeInOut,
-              );
+              _changePickerPage(_monthPageController!, -1);
             }
           : null,
       onRight: _displayedYear < _maxYear && _monthPageController != null
           ? () {
-              _monthPageController!.nextPage(
-                duration: kAnimDefault,
-                curve: Curves.easeInOut,
-              );
+              _changePickerPage(_monthPageController!, 1);
             }
           : null,
       onCenterTap: () {
@@ -333,18 +344,12 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
       rightTooltip: AppLocalizations.of(context).nextYearRangeTooltip,
       onLeft: _yearBlockStart > _minYear && _yearPageController != null
           ? () {
-              _yearPageController!.previousPage(
-                duration: kAnimDefault,
-                curve: Curves.easeInOut,
-              );
+              _changePickerPage(_yearPageController!, -1);
             }
           : null,
       onRight: _yearBlockStart + 11 < _maxYear && _yearPageController != null
           ? () {
-              _yearPageController!.nextPage(
-                duration: kAnimDefault,
-                curve: Curves.easeInOut,
-              );
+              _changePickerPage(_yearPageController!, 1);
             }
           : null,
       onCenterTap: () {

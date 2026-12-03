@@ -8,14 +8,31 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/app_test_builder.dart';
 
-Future<void> openPicker(WidgetTester tester) async {
+Future<void> openPicker(
+  WidgetTester tester, {
+  ValueNotifier<MediaQueryData>? accessibility,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
         locale: const Locale('de'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: appTestBuilder(),
+        builder: appTestBuilder(
+          builder: (context, child) => accessibility == null
+              ? child!
+              : ValueListenableBuilder<MediaQueryData>(
+                  valueListenable: accessibility,
+                  builder: (context, preferences, _) => MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      disableAnimations: preferences.disableAnimations,
+                      reduceMotion: preferences.reduceMotion,
+                      accessibleNavigation: preferences.accessibleNavigation,
+                    ),
+                    child: child!,
+                  ),
+                ),
+        ),
         home: Scaffold(
           body: Center(
             child: CalendarDateSelector(
@@ -73,4 +90,52 @@ void main() {
     expect(find.text('2018 – 2029'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  for (final preference in {
+    'normal motion': const MediaQueryData(),
+    'disabled animations': const MediaQueryData(disableAnimations: true),
+    'reduced motion': const MediaQueryData(reduceMotion: true),
+    'accessible navigation': const MediaQueryData(accessibleNavigation: true),
+  }.entries) {
+    for (final yearRange in [false, true]) {
+      testWidgets(
+        '${yearRange ? 'year range' : 'year'} paging respects ${preference.key} changed while open',
+        (tester) async {
+          final preferences = ValueNotifier(const MediaQueryData());
+          await openPicker(tester, accessibility: preferences);
+          if (yearRange) {
+            await tester.tap(find.text('2026'));
+            await tester.pumpAndSettle();
+          }
+          preferences.value = preference.value;
+          await tester.pump();
+
+          final reduceMotion = preference.key != 'normal motion';
+          final directions = yearRange
+              ? ['Nächster Jahresbereich', 'Vorheriger Jahresbereich']
+              : ['Nächstes Jahr', 'Vorheriges Jahr'];
+          final destinations = yearRange
+              ? ['2030 – 2041', '2018 – 2029']
+              : ['2027', '2026'];
+          for (var index = 0; index < directions.length; index++) {
+            await tester.tap(find.byTooltip(directions[index]));
+            await tester.pump();
+            final pager = tester.widget<PageView>(find.byType(PageView));
+            expect(
+              pager.controller!.position.isScrollingNotifier.value,
+              !reduceMotion,
+              reason: 'Reduced motion must not start a sliding page animation',
+            );
+            if (reduceMotion) {
+              expect(find.text(destinations[index]), findsOneWidget);
+            }
+            await tester.pumpAndSettle();
+            expect(find.text(destinations[index]), findsOneWidget);
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+          preferences.dispose();
+        },
+      );
+    }
+  }
 }
