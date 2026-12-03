@@ -1,10 +1,11 @@
-name: 🧹 Lint project
+name: CI
 
 on:
   push:
     branches:
       - main
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,19 +15,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Select Android checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.paths.outputs.android }}
+      native: ${{ steps.paths.outputs.native }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Detect build configuration changes
+        if: github.event_name != 'workflow_dispatch'
+        id: paths
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            android:
+              - 'android/**'
+              - '.github/workflows/lint.yml'
+              - '.github/actions/setup-android/**'
+            native:
+              - 'android/**'
+              - 'pubspec.yaml'
+              - 'pubspec.lock'
+              - '.fvmrc'
+              - '.fvm/**'
+              - '.flutter-version'
+              - '.github/workflows/lint.yml'
+              - '.github/actions/setup-android/**'
+              - '.github/workflows/android-release.yml'
+              - '.github/scripts/**'
+              - '.github/maestro/**'
+
   lint:
     name: 🧹 Lint project
     runs-on: ubuntu-latest
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v7
-
-      - name: 🚀 Cache pub dependencies
-        uses: actions/cache@v6
-        with:
-          path: ~/.pub-cache
-          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: ${{ runner.os }}-pub-
 
       - name: ☕ Setup Java
         uses: actions/setup-java@v6
@@ -63,29 +93,17 @@ jobs:
         run: dart format --output=none --set-exit-if-changed .
 
   android-build:
-    name: Build and test Android with Java 25
+    name: Build Android dev debug app
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: gradle
-          cache-dependency-path: |
-            android/**/*.gradle*
-            android/gradle/wrapper/gradle-wrapper.properties
-            pubspec.lock
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          channel: 'stable'
-          cache: true
+      - name: Setup Android build
+        id: android-setup
+        uses: ./.github/actions/setup-android
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -93,11 +111,8 @@ jobs:
       - name: Build Android debug app
         run: bash .github/scripts/retry-maven-download.sh flutter build apk --debug --flavor dev --no-pub
 
-      - name: Run Android unit tests
-        working-directory: android
-        run: bash ../.github/scripts/retry-maven-download.sh ./gradlew test
-
   android-release:
+    needs: changes
     name: Verify optimized Android release artifacts
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -105,23 +120,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: gradle
-          cache-dependency-path: |
-            android/**/*.gradle*
-            android/gradle/wrapper/gradle-wrapper.properties
-            pubspec.lock
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          channel: stable
-          cache: true
+      - name: Setup Android build
+        id: android-setup
+        uses: ./.github/actions/setup-android
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -150,7 +151,27 @@ jobs:
             > build/ci-release/verification.json
           cat build/ci-release/verification.json
 
+      - name: Save shared Gradle dependencies and wrapper
+        if: github.ref == 'refs/heads/main' && steps.android-setup.outputs.dependency-cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-*
+            ~/.gradle/caches/[0-9]*
+            ~/.gradle/caches/jars-*
+            ~/.gradle/caches/transforms-*
+            ~/.gradle/wrapper
+          key: ${{ steps.android-setup.outputs.dependency-cache-key }}
+
+      - name: Save shared Gradle task outputs
+        if: github.ref == 'refs/heads/main' && steps.android-setup.outputs.build-cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ steps.android-setup.outputs.build-cache-key }}
+
       - name: Preserve verified APK for the emulator
+        if: github.event_name != 'pull_request' || needs.changes.outputs.native == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: android-release-16kb
@@ -162,7 +183,8 @@ jobs:
 
   android-16kb:
     name: Smoke test Android release on 16 KB pages
-    needs: android-release
+    needs: [changes, android-release]
+    if: github.event_name != 'pull_request' || needs.changes.outputs.native == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:

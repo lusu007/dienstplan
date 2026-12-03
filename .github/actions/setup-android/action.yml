@@ -1,0 +1,64 @@
+name: Setup Android build
+description: Configure Java, Flutter and the shared Gradle cache
+
+inputs:
+  java-version:
+    description: Java toolchain version
+    default: '25'
+  flutter-version:
+    description: Flutter SDK version
+    default: '3.50.1'
+
+outputs:
+  dependency-cache-key:
+    description: Cache key for the toolchain and dependency configuration
+    value: ${{ steps.dependencies.outputs.cache-primary-key }}
+  dependency-cache-hit:
+    description: Whether the dependency cache matched exactly
+    value: ${{ steps.dependencies.outputs.cache-hit }}
+  build-cache-key:
+    description: Cache key for reusable task outputs at this commit
+    value: ${{ steps.build.outputs.cache-primary-key }}
+  build-cache-hit:
+    description: Whether the build cache matched exactly
+    value: ${{ steps.build.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Java
+      uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: ${{ inputs.java-version }}
+
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        channel: stable
+        cache: true
+
+    - name: Restore Gradle dependencies and wrapper
+      id: dependencies
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.gradle/caches/modules-*
+          ~/.gradle/caches/[0-9]*
+          ~/.gradle/caches/jars-*
+          ~/.gradle/caches/transforms-*
+          ~/.gradle/wrapper
+        key: gradle-deps-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+        restore-keys: |
+          gradle-deps-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-
+
+    - name: Restore Gradle task outputs
+      id: build
+      uses: actions/cache/restore@v6
+      with:
+        path: ~/.gradle/caches/build-cache-1
+        key: gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}-${{ github.sha }}
+        restore-keys: |
+          gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}-
+          gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-

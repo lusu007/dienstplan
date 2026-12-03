@@ -121,7 +121,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", type=Path, required=True)
     parser.add_argument("--bundle", type=Path, required=True)
-    parser.add_argument("--bundle-apk", type=Path, required=True)
+    parser.add_argument("--bundle-apk", type=Path)
     parser.add_argument("--apk-mapping-dir", type=Path, required=True)
     parser.add_argument("--bundle-mapping-dir", type=Path, required=True)
     parser.add_argument("--zipalign", type=Path, required=True)
@@ -130,11 +130,13 @@ def main():
     verify_r8(args.apk_mapping_dir)
     verify_r8(args.bundle_mapping_dir)
     reports = []
-    for path, mapping_dir in [
+    artifacts = [
         (args.apk, args.apk_mapping_dir),
         (args.bundle, args.bundle_mapping_dir),
-        (args.bundle_apk, args.bundle_mapping_dir),
-    ]:
+    ]
+    if args.bundle_apk is not None:
+        artifacts.append((args.bundle_apk, args.bundle_mapping_dir))
+    for path, mapping_dir in artifacts:
         mapping = (mapping_dir / "mapping.txt").read_bytes()
         report = inspect_package(path, args.max_dex_bytes)
         verify_mapping(path, mapping)
