@@ -125,8 +125,8 @@ void main() {
           .settings!
           .glassColor
           .a,
-      0,
-      reason: 'Dark mode retains its original untinted glass surface',
+      closeTo(.70, .005),
+      reason: 'Dark mode uses the shared translucent glass tint',
     );
     expect(route.barrierColor, liquid.GlassDefaults.barrierColor);
     await tester.tap(find.text('Hell'));

@@ -65,7 +65,7 @@ const double glassDialogContentAlphaLight = 0.90;
 
 // Dialog surface tints / borders (used by GlassDialogSurface)
 const double glassDialogTintAlphaLight = 0.38;
-const double glassDialogTintAlphaDark = 0.5;
+const double glassDialogTintAlphaDark = 0.70;
 const double glassDialogOuterBorderAlphaLight = 0.5;
 const double glassDialogOuterBorderAlphaDark = 0.14;
 const double glassDialogInnerBorderAlphaLight = 0.28;
