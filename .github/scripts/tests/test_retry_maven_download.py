@@ -14,7 +14,7 @@ Received status code 429 from server: Too Many Requests
 
 
 class MavenRetryTest(unittest.TestCase):
-    def run_command(self, outcomes):
+    def run_command(self, outcomes, tee_failure=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             scenario = root / "scenario.json"
@@ -32,6 +32,10 @@ class MavenRetryTest(unittest.TestCase):
             sleep = root / "sleep"
             sleep.write_text('#!/bin/sh\nprintf "%s\\n" "$1" >> "$RETRY_TEST_SLEEP_LOG"\n')
             sleep.chmod(0o755)
+            if tee_failure:
+                tee = root / "tee"
+                tee.write_text("#!/bin/sh\ncat\nexit 9\n")
+                tee.chmod(0o755)
             result = subprocess.run(
                 ["bash", str(SCRIPT), sys.executable, str(runner), str(scenario), "argument with spaces"],
                 env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}", "RETRY_TEST_SLEEP_LOG": str(sleep_log)},
@@ -82,6 +86,32 @@ class MavenRetryTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 3)
                 self.assertEqual(state["attempts"], 1)
                 self.assertEqual(delays, [])
+
+    def test_mixed_central_404_and_plugin_portal_429_is_not_retried(self):
+        output = THROTTLED.replace("429", "404") + THROTTLED.replace("repo.maven.apache.org", "plugins.gradle.org")
+        result, state, delays = self.run_command([[23, output], [0, "BUILD SUCCESSFUL"]])
+        self.assertEqual(result.returncode, 23)
+        self.assertEqual(state["attempts"], 1)
+        self.assertEqual(delays, [])
+
+    def test_central_429_with_another_repository_failure_is_not_retried(self):
+        output = THROTTLED + THROTTLED.replace("repo.maven.apache.org", "plugins.gradle.org").replace("429", "404")
+        result, state, delays = self.run_command([[23, output], [0, "BUILD SUCCESSFUL"]])
+        self.assertEqual(result.returncode, 23)
+        self.assertEqual(state["attempts"], 1)
+        self.assertEqual(delays, [])
+
+    def test_original_command_failure_wins_over_log_writer_failure(self):
+        result, state, delays = self.run_command([[137, "Command failed"]], tee_failure=True)
+        self.assertEqual(result.returncode, 137)
+        self.assertEqual(state["attempts"], 1)
+        self.assertEqual(delays, [])
+
+    def test_log_writer_failure_still_fails_successful_command(self):
+        result, state, delays = self.run_command([[0, "BUILD SUCCESSFUL"]], tee_failure=True)
+        self.assertEqual(result.returncode, 9)
+        self.assertEqual(state["attempts"], 1)
+        self.assertEqual(delays, [])
 
 
 if __name__ == "__main__":
