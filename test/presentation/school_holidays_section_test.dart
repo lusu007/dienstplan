@@ -1,5 +1,7 @@
 import '../support/app_test_builder.dart';
 
+import 'package:dienstplan/presentation/widgets/common/app_glass_sheet.dart';
+
 import 'package:dienstplan/core/l10n/app_localizations_delegates.dart';
 import 'package:dienstplan/presentation/widgets/screens/settings/sections/school_holidays_section.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,12 +61,12 @@ Widget app(Widget child, bool dark) => ProviderScope(
   ),
 );
 void main() {
-  for (final removeSection in [false, true]) {
-    testWidgets('state selection handles removed section=$removeSection', (
+  for (final replaceSection in [false, true]) {
+    testWidgets('state selection handles replaced section=$replaceSection', (
       tester,
     ) async {
-      final showSection = ValueNotifier(true);
-      addTearDown(showSection.dispose);
+      final sectionVersion = ValueNotifier(0);
+      addTearDown(sectionVersion.dispose);
       final container = ProviderContainer.test(
         overrides: [
           settingsProvider.overrideWith(_Settings.new),
@@ -77,40 +79,123 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            builder: appTestBuilder(),
+            builder: appTestBuilder(
+              builder: (_, child) => AppGlassSheetHost(child: child!),
+            ),
             locale: const Locale('de'),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
-              body: ValueListenableBuilder<bool>(
-                valueListenable: showSection,
-                builder: (context, visible, child) => visible
-                    ? const SingleChildScrollView(
-                        child: SchoolHolidaysSection(),
-                      )
-                    : const SizedBox(),
+              body: ValueListenableBuilder<int>(
+                valueListenable: sectionVersion,
+                builder: (context, version, child) => SingleChildScrollView(
+                  child: SchoolHolidaysSection(key: ValueKey(version)),
+                ),
               ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
+      final originalContext = tester.element(
+        find.byType(SchoolHolidaysSection),
+      );
+      expect(
+        await tester.runAsync(() => AppGlassSheetHost.prepare(originalContext)),
+        isTrue,
+      );
       await tester.tap(find.text('Bundesland'));
       await tester.pumpAndSettle();
-      expect(find.text('Bayern'), findsOneWidget);
-      if (removeSection) {
-        showSection.value = false;
+      expect(find.text('Bremen'), findsOneWidget);
+      expect(find.byType(RawImage), findsWidgets);
+      if (replaceSection) {
+        sectionVersion.value++;
         await tester.pump();
-        expect(find.byType(SchoolHolidaysSection), findsNothing);
+        expect(originalContext.mounted, isFalse);
+        expect(
+          find.byType(SchoolHolidaysSection, skipOffstage: false),
+          findsOneWidget,
+        );
       }
-      await tester.tap(find.text('Bayern'));
+      await tester.ensureVisible(find.text('Bremen'));
+      await tester.tap(find.text('Bremen'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(
         container.read(schoolHolidaysProvider).requireValue.selectedStateCode,
-        removeSection ? null : 'BY',
+        'HB',
       );
+      expect(find.text('Bremen'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
+  }
+
+  for (final leavePage in [false, true]) {
+    testWidgets(
+      'selection preserves previous state when leaving page=$leavePage',
+      (tester) async {
+        final container = ProviderContainer.test(
+          overrides: [
+            settingsProvider.overrideWith(_Settings.new),
+            partnerProvider.overrideWith(_Partner.new),
+            schoolHolidaysProvider.overrideWith(_Holidays.new),
+          ],
+        );
+        await container.read(schoolHolidaysProvider.future);
+        await container
+            .read(schoolHolidaysProvider.notifier)
+            .setSelectedState('HH');
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              navigatorKey: navigator,
+              builder: appTestBuilder(
+                builder: (_, child) => AppGlassSheetHost(child: child!),
+              ),
+              locale: const Locale('de'),
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(body: Text('Previous page')),
+            ),
+          ),
+        );
+        final page = MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(
+            body: SingleChildScrollView(child: SchoolHolidaysSection()),
+          ),
+        );
+        navigator.currentState!.push(page);
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(SchoolHolidaysSection));
+        expect(
+          await tester.runAsync(() => AppGlassSheetHost.prepare(context)),
+          isTrue,
+        );
+        await tester.tap(find.text('Bundesland'));
+        await tester.pumpAndSettle();
+        if (leavePage) {
+          navigator.currentState!.removeRoute(page);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Bremen'));
+          await tester.tap(find.text('Bremen'));
+        } else {
+          navigator.currentState!.pop();
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          container.read(schoolHolidaysProvider).requireValue.selectedStateCode,
+          'HH',
+        );
+        expect(
+          find.text(leavePage ? 'Previous page' : 'Hamburg'),
+          findsOneWidget,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
   }
 
   for (final dark in [false, true]) {

@@ -84,14 +84,21 @@ class SchoolHolidaysSection extends ConsumerWidget {
               enabled: isEnabled,
               onTap: isEnabled
                   ? () async {
+                      final container = ProviderScope.containerOf(
+                        context,
+                        listen: false,
+                      );
+                      final route = ModalRoute.of(context);
                       final selected = await GermanStateBottomsheet.show(
                         context,
                         state.selectedStateCode,
                       );
 
-                      if (!context.mounted) return;
+                      // Snapshot restoration can replace this section while
+                      // its page and the app's provider scope remain alive.
+                      if (!(route?.isActive ?? context.mounted)) return;
                       if (selected != null) {
-                        await ref
+                        await container
                             .read(schoolHolidaysProvider.notifier)
                             .setSelectedState(selected);
                       }

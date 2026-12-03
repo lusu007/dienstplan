@@ -1,3 +1,6 @@
+import 'package:dienstplan/presentation/widgets/common/app_glass_sheet.dart';
+import 'package:dienstplan/presentation/widgets/screens/settings/sections/school_holidays_section.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -44,6 +47,21 @@ SchoolHoliday _holiday(String code) {
     stateCode: code,
     stateName: 'Test state',
   );
+}
+
+class _FailOnceSave extends SaveSettingsUseCase {
+  _FailOnceSave(super.repository, super.getter);
+  bool failNext = false;
+  @override
+  Future<Result<void>> execute(Settings value) async {
+    if (failNext) {
+      failNext = false;
+      return Result.createFailure<void>(
+        const StorageFailure(technicalMessage: 'Selection save failed fixture'),
+      );
+    }
+    return super.execute(value);
+  }
 }
 
 class _Calendar extends StartupSchedule {
@@ -177,6 +195,74 @@ void main() {
     container.dispose();
     SettingsCache.clearCache();
   });
+
+  testWidgets(
+    'selection preserves a save error and retries after section replacement',
+    (tester) async {
+      final saving = _FailOnceSave(settings, GetSettingsUseCase(settings));
+      save = saving;
+      holidays.load = (code) async => Result.success([_holiday(code)]);
+      final version = ValueNotifier(0);
+      addTearDown(version.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            builder: appTestBuilder(
+              builder: (_, child) => AppGlassSheetHost(child: child!),
+            ),
+            locale: const Locale('de'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: ValueListenableBuilder<int>(
+                valueListenable: version,
+                builder: (_, key, _) => SingleChildScrollView(
+                  child: SchoolHolidaysSection(key: ValueKey(key)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bremen'), findsOneWidget);
+      for (final fail in [true, false]) {
+        saving.failNext = fail;
+        final context = tester.element(find.byType(SchoolHolidaysSection));
+        expect(
+          await tester.runAsync(() => AppGlassSheetHost.prepare(context)),
+          isTrue,
+        );
+        await tester.tap(find.text('Bundesland'));
+        await tester.pumpAndSettle();
+        expect(find.byType(RawImage), findsWidgets);
+        version.value++;
+        await tester.pump();
+        expect(context.mounted, isFalse);
+        await tester.ensureVisible(find.text('Hamburg'));
+        await tester.tap(find.text('Hamburg'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(settings.settings.schoolHolidayStateCode, fail ? 'HB' : 'HH');
+        expect(find.text(fail ? 'Bremen' : 'Hamburg'), findsOneWidget);
+        expect(
+          find.text('Selection save failed fixture'),
+          fail ? findsOneWidget : findsNothing,
+        );
+      }
+      expect(
+        container
+            .read(schoolHolidaysProvider)
+            .requireValue
+            .allHolidays
+            .single
+            .stateCode,
+        'HH',
+      );
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('calendar stays interactive until delayed holidays arrive', (
     tester,
