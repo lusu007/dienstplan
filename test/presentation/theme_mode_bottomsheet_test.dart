@@ -125,7 +125,7 @@ void main() {
           .settings!
           .glassColor
           .a,
-      closeTo(.95, .005),
+      closeTo(.875, .005),
       reason: 'The shared dark fill also covers the native handle and footer',
     );
     expect(route.barrierColor, liquid.GlassDefaults.barrierColor);

@@ -105,7 +105,7 @@ void main() {
       final shields = find.descendant(
         of: find.byType(GlassDialogSurface),
         matching: find.byWidgetPredicate(
-          (w) => w is ColoredBox && w.color.a >= .85 && w.color.a < 1,
+          (w) => w is ColoredBox && w.color.a >= .70 && w.color.a < 1,
         ),
       );
       expect(shields, findsOneWidget);

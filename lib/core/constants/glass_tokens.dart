@@ -63,7 +63,7 @@ const double glassSpacingXxl = 32;
 // Readable content shields above the shared modal glass material.
 const double glassDialogContentAlphaLight = 0.90;
 
-const double glassDialogContentAlphaDark = 0.90;
+const double glassDialogContentAlphaDark = 0.75;
 
 // Dialog surface tints / borders (used by GlassDialogSurface)
 const double glassDialogTintAlphaLight = 0.38;

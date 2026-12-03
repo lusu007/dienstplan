@@ -4,10 +4,12 @@ import 'package:dienstplan/core/constants/glass_tokens.dart';
 /// Readable content fill shared by the app and package modal adapters.
 Color appModalContentColor(BuildContext context) {
   final theme = Theme.of(context);
-  return theme.colorScheme.surface.withValues(
-    alpha: theme.brightness == Brightness.dark
-        ? glassDialogContentAlphaDark
-        : glassDialogContentAlphaLight,
+  final isDark = theme.brightness == Brightness.dark;
+  final surface = isDark
+      ? theme.colorScheme.surfaceContainerHigh
+      : theme.colorScheme.surface;
+  return surface.withValues(
+    alpha: isDark ? glassDialogContentAlphaDark : glassDialogContentAlphaLight,
   );
 }
 
