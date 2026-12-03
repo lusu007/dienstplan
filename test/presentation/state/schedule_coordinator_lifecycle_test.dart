@@ -296,8 +296,32 @@ void main() {
       await container.read(scheduleCoordinatorProvider.future);
       final coordinator = container.read(scheduleCoordinatorProvider.notifier);
       await coordinator.setSelectedDay(DateTime(2026, 12, 3));
-      await coordinator.setFocusedDay(DateTime(2029, 6, 1));
-      await coordinator.retryFailedLoad();
+      Future<void> focusAndWait(DateTime month) async {
+        final covered = Completer<void>();
+        final subscription = partner
+            ? container.listen(scheduleCoordinatorProvider, (_, next) {
+                final value = next.value;
+                if (!covered.isCompleted &&
+                    value != null &&
+                    value.focusedDay == month &&
+                    value.hasDataForRange(
+                      name,
+                      month,
+                      DateTime(month.year, month.month + 1, 0),
+                    )) {
+                  covered.complete();
+                }
+              })
+            : null;
+        try {
+          await coordinator.setFocusedDay(month);
+          if (partner) await covered.future.timeout(const Duration(seconds: 5));
+        } finally {
+          subscription?.close();
+        }
+      }
+
+      await focusAndWait(DateTime(2029, 6, 1));
       expect(
         container
             .read(scheduleCoordinatorProvider)
@@ -309,8 +333,7 @@ void main() {
             ),
         isTrue,
       );
-      await coordinator.setFocusedDay(DateTime(2028, 6, 1));
-      await coordinator.retryFailedLoad();
+      await focusAndWait(DateTime(2028, 6, 1));
       final state = container.read(scheduleCoordinatorProvider).value!;
       expect(
         state.schedules.any(
