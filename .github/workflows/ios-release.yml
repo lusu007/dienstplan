@@ -12,13 +12,6 @@ jobs:
     steps:
       - name: 📂 Checkout code
         uses: actions/checkout@v7
-    
-      - name: 🚀 Cache pub deps
-        uses: actions/cache@v6
-        with:
-          path: ~/.pub-cache
-          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: ${{ runner.os }}-pub-
 
       - name: 🔧 Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -58,7 +51,7 @@ jobs:
 
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           cp dist_profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
-          
+
           # Find UUID of the provisioning profile
           PP_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i dist_profile.mobileprovision)")
           echo "Provisioning Profile UUID: $PP_UUID"
@@ -76,7 +69,7 @@ jobs:
           if ! grep -q "post_install do |installer|" ios/Podfile; then
             echo -e '\npost_install do |installer|\nend' >> ios/Podfile
           fi
-      
+
           sed -i '' '/post_install do |installer|/a\
             installer.pods_project.targets.each do |target|\
               target.build_configurations.each do |config|\
@@ -88,11 +81,11 @@ jobs:
               end\
             end
           ' ios/Podfile
-      
+
           cd ios
           pod install
           cd ..
-      
+
       - name: 📝 Patch Runner signing settings
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -155,7 +148,7 @@ jobs:
           with open(project_path, "w", encoding="utf-8") as project_file:
               project_file.write(project)
           PYTHON
-      
+
       - name: 🏗️ Archive iOS App
         run: |
           cd ios
@@ -193,13 +186,13 @@ jobs:
           find build/export -type f -name "*.ipa" | head -1 > ipa_path.txt
           IPA_PATH=$(cat ipa_path.txt)
           echo "IPA_PATH=$IPA_PATH" >> $GITHUB_ENV
-          
+
       - name: 📛 Rename IPA for Release Asset
         run: |
           NEW_NAME="dienstplan-${{ github.event.release.tag_name }}-${{ github.run_number }}.ipa"
           mv "$IPA_PATH" "build/export/$NEW_NAME"
           echo "IPA_PATH=build/export/$NEW_NAME" >> $GITHUB_ENV
-        
+
       - name: ⬆️ Upload IPA to Existing Release
         uses: softprops/action-gh-release@v3
         with:
