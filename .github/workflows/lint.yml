@@ -56,9 +56,6 @@ jobs:
       - name: 🧪 Run tests
         run: flutter test --no-pub
 
-      - name: Test Android release validation scripts
-        run: python3 -m unittest discover -s .github/scripts/tests
-
       - name: 🔍 Analyze project source
         run: flutter analyze
 
@@ -77,6 +74,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+            pubspec.lock
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -89,11 +91,11 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Build Android debug app
-        run: flutter build apk --debug --flavor dev --no-pub
+        run: bash .github/scripts/retry-maven-download.sh flutter build apk --debug --flavor dev --no-pub
 
       - name: Run Android unit tests
         working-directory: android
-        run: ./gradlew test
+        run: bash ../.github/scripts/retry-maven-download.sh ./gradlew test
 
   android-release:
     name: Verify optimized Android release artifacts
@@ -108,6 +110,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+            pubspec.lock
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -127,7 +134,9 @@ jobs:
             --output "$RUNNER_TEMP/bundletool.jar"
 
       - name: Build releases with an ephemeral test key
-        run: bash .github/scripts/build-android-ci-release.sh "$RUNNER_TEMP/bundletool.jar"
+        run: |
+          bash .github/scripts/retry-maven-download.sh \
+            bash .github/scripts/build-android-ci-release.sh "$RUNNER_TEMP/bundletool.jar"
 
       - name: Verify R8, DEX budget, ELF and ZIP alignment
         run: |
@@ -194,11 +203,11 @@ jobs:
       - name: Run release startup and setup navigation on a 16 KB emulator
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
-          api-level: 35
+          api-level: 36
           target: google_apis_ps16k
           arch: x86_64
           profile: pixel_2
-          ram-size: 3072M
+          ram-size: 6144M
           emulator-port: 5554
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot

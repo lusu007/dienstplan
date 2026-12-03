@@ -16,6 +16,12 @@ if ! [[ "$sdk" =~ ^[0-9]+$ ]] || (( sdk < 35 )); then
   printf '16 KB smoke test failed (reason=unsupported_sdk, sdk=%s)\n' "$sdk" >&2
   exit 1
 fi
+adb -s "$serial" root
+adb -s "$serial" wait-for-device
+if [[ "$(adb -s "$serial" shell id -u | tr -d '\r')" != 0 ]]; then
+  printf '16 KB smoke test failed (reason=emulator_root_unavailable, serial=%s)\n' "$serial" >&2
+  exit 1
+fi
 fallback=unavailable
 # Android 15 is strict already; backcompat was introduced in Android 16.
 if (( sdk >= 36 )); then
@@ -29,12 +35,6 @@ if (( sdk >= 36 )); then
   fallback=disabled
 fi
 printf '16 KB emulator configured (serial=%s, pageSize=%s, sdk=%s, compatibilityFallback=%s)\n' "$serial" "$pagesize" "$sdk" "$fallback"
-adb -s "$serial" root
-adb -s "$serial" wait-for-device
-if [[ "$(adb -s "$serial" shell id -u | tr -d '\r')" != 0 ]]; then
-  printf '16 KB smoke test failed (reason=emulator_root_unavailable, serial=%s)\n' "$serial" >&2
-  exit 1
-fi
 mkdir -p build/16kb-smoke
 trap 'adb -s "$serial" logcat -d > build/16kb-smoke/logcat.txt' EXIT
 adb -s "$serial" logcat -c
