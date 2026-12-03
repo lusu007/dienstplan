@@ -247,6 +247,18 @@
   "@app": {
     "description": "Title for general app settings section"
   },
+  "calendarView": "Kalenderansicht",
+  "@calendarView": {
+    "description": "Einstellung für die Darstellung des Kalenders"
+  },
+  "calendarViewMonth": "Monatskalender",
+  "@calendarViewMonth": {
+    "description": "Kalenderansicht mit großem Monatskalender"
+  },
+  "calendarViewWithDayList": "Kalender mit Tagesliste",
+  "@calendarViewWithDayList": {
+    "description": "Kalenderansicht mit zusätzlicher Liste für den ausgewählten Tag"
+  },
   "themeMode": "Design",
   "@themeMode": {
     "description": "Label for theme mode selector"
@@ -827,7 +839,7 @@
   "settingsAppAndPrivacy": "App & Datenschutz",
   "settingsScheduleSummary": "Dienstplan, Dienstgruppe, Farbe & Export",
   "settingsPartnerSummary": "Dienstplan, Dienstgruppe & Farbe",
-  "settingsAppearanceSummary": "Hell, dunkel oder automatisch",
+  "settingsAppearanceSummary": "Kalenderansicht und Design",
   "settingsHolidaysSummary": "Bundesland, Anzeige & Farbe",
   "settingsAppSummary": "Neuigkeiten, Datenschutz & Hilfe",
   "selectFederalStateFirst": "Zuerst Bundesland auswählen",

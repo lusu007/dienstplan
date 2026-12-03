@@ -228,6 +228,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get app => 'Allgemein';
 
   @override
+  String get calendarView => 'Kalenderansicht';
+
+  @override
+  String get calendarViewMonth => 'Monatskalender';
+
+  @override
+  String get calendarViewWithDayList => 'Kalender mit Tagesliste';
+
+  @override
   String get themeMode => 'Design';
 
   @override
@@ -706,7 +715,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsPartnerSummary => 'Dienstplan, Dienstgruppe & Farbe';
 
   @override
-  String get settingsAppearanceSummary => 'Hell, dunkel oder automatisch';
+  String get settingsAppearanceSummary => 'Kalenderansicht und Design';
 
   @override
   String get settingsHolidaysSummary => 'Bundesland, Anzeige & Farbe';

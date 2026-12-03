@@ -497,6 +497,24 @@ abstract class AppLocalizations {
   /// **'Allgemein'**
   String get app;
 
+  /// Einstellung für die Darstellung des Kalenders
+  ///
+  /// In de, this message translates to:
+  /// **'Kalenderansicht'**
+  String get calendarView;
+
+  /// Kalenderansicht mit großem Monatskalender
+  ///
+  /// In de, this message translates to:
+  /// **'Monatskalender'**
+  String get calendarViewMonth;
+
+  /// Kalenderansicht mit zusätzlicher Liste für den ausgewählten Tag
+  ///
+  /// In de, this message translates to:
+  /// **'Kalender mit Tagesliste'**
+  String get calendarViewWithDayList;
+
   /// Label for theme mode selector
   ///
   /// In de, this message translates to:
@@ -1320,7 +1338,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAppearanceSummary.
   ///
   /// In de, this message translates to:
-  /// **'Hell, dunkel oder automatisch'**
+  /// **'Kalenderansicht und Design'**
   String get settingsAppearanceSummary;
 
   /// No description provided for @settingsHolidaysSummary.
