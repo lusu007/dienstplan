@@ -203,7 +203,7 @@ jobs:
       - name: Run release startup and setup navigation on a 16 KB emulator
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
-          api-level: 35
+          api-level: 36
           target: google_apis_ps16k
           arch: x86_64
           profile: pixel_2
