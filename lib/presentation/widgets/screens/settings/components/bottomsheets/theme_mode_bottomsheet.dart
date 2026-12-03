@@ -59,7 +59,8 @@ class ThemeModeBottomsheet {
                         context,
                         blur: glassSurfaceBlurBottomSheet,
                         tint: isDark
-                            ? null
+                            ? Theme.of(context).colorScheme.surface
+                                  .withValues(alpha: glassDialogTintAlphaDark)
                             : Theme.of(context).colorScheme.surface.withValues(
                                 alpha:
                                     1 -
