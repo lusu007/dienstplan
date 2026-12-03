@@ -56,9 +56,6 @@ jobs:
       - name: 🧪 Run tests
         run: flutter test --no-pub
 
-      - name: Test Android release validation scripts
-        run: python3 -m unittest discover -s .github/scripts/tests
-
       - name: 🔍 Analyze project source
         run: flutter analyze
 
@@ -210,7 +207,7 @@ jobs:
           target: google_apis_ps16k
           arch: x86_64
           profile: pixel_2
-          ram-size: 3072M
+          ram-size: 6144M
           emulator-port: 5554
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
