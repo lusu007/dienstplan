@@ -34,7 +34,7 @@ final class ScheduleDataNotifierProvider
 }
 
 String _$scheduleDataNotifierHash() =>
-    r'bf198641e9a14d895913e3080820bef284ba6c27';
+    r'a60c42cb7d01fcceade5427b5d571994f1dd8811';
 
 abstract class _$ScheduleDataNotifier
     extends $AsyncNotifier<ScheduleDataUiState> {

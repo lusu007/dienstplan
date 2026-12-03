@@ -368,29 +368,12 @@ class ScheduleDataNotifier extends _$ScheduleDataNotifier {
         'ScheduleDataNotifier: Using cached data for range ${startDate.toIso8601String()} to ${endDate.toIso8601String()}',
       );
       final baseline = state.value ?? _cachedState ?? await future;
-      final List<Schedule> baselineOfficial = _onlyOfficialSchedules(
-        baseline.schedules,
+      await _applyLoadedRange(
+        startDate: startDate,
+        endDate: endDate,
+        configName: configName,
+        baseline: baseline,
       );
-      final List<Schedule> mergedOfficial = _scheduleMergeService!.upsertByKey(
-        existing: baselineOfficial,
-        incoming: cachedSchedules,
-      );
-      final List<Schedule> mergedSchedules = await _attachPersonalSchedules(
-        officialSchedules: mergedOfficial,
-        rangeStart: startDate,
-        rangeEnd: endDate,
-      );
-
-      final updated = baseline.copyWith(
-        schedules: mergedSchedules,
-        activeConfigName: configName,
-        isLoading: false,
-      );
-      _cachedState = updated;
-      _lastCacheTime = DateTime.now();
-      if (ref.mounted) {
-        state = AsyncData(updated);
-      }
       return;
     }
 
@@ -445,34 +428,19 @@ class ScheduleDataNotifier extends _$ScheduleDataNotifier {
           newSchedules,
         );
 
-        // Use upsert merge to avoid dropping existing items when loading deltas
-        final List<Schedule> baselineOfficial = _onlyOfficialSchedules(
-          baseline.schedules,
+        await _applyLoadedRange(
+          startDate: startDate,
+          endDate: endDate,
+          configName: configName,
+          baseline: baseline,
         );
-        final List<Schedule> mergedOfficial = _scheduleMergeService!
-            .upsertByKey(existing: baselineOfficial, incoming: newSchedules);
-        final List<Schedule> mergedSchedules = await _attachPersonalSchedules(
-          officialSchedules: mergedOfficial,
-          rangeStart: startDate,
-          rangeEnd: endDate,
-        );
-
-        final ScheduleDataUiState updated = baseline.copyWith(
-          schedules: mergedSchedules,
-          activeConfigName: configName,
-          isLoading: false,
-        );
-        _cachedState = updated;
-        _lastCacheTime = DateTime.now();
-        if (ref.mounted) {
-          state = AsyncData(updated);
-        }
       } else {
         final message = await _presentFailure(schedulesResult.failure);
-        final ScheduleDataUiState errored = baseline.copyWith(
-          error: message,
-          isLoading: false,
-        );
+        final ScheduleDataUiState errored =
+            (state.value ?? _cachedState ?? baseline).copyWith(
+              error: message,
+              isLoading: false,
+            );
         _cachedState = errored;
         if (ref.mounted) {
           state = AsyncData(errored);
@@ -487,6 +455,76 @@ class ScheduleDataNotifier extends _$ScheduleDataNotifier {
         state = AsyncData(errored);
       }
     }
+  }
+
+  Future<void> _applyLoadedRange({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String configName,
+    required ScheduleDataUiState baseline,
+  }) async {
+    final DateRange personalRange = _personalLoadRangeCovering(
+      startDate,
+      endDate,
+    );
+    final List<Schedule> personalSchedules = await _loadPersonalSchedulesMapped(
+      personalRange.start,
+      personalRange.end,
+    );
+    if (!ref.mounted) return;
+
+    List<Schedule>? currentSchedules = _cacheManager.getSchedules(
+      startDate,
+      endDate,
+      configName,
+    );
+    if (currentSchedules == null) {
+      // An overlapping load invalidated this snapshot while personal entries
+      // were read. Query directly: re-entering our loading queue would self-wait.
+      final result = await _getSchedulesUseCase!.executeForDateRange(
+        startDate: startDate,
+        endDate: endDate,
+        configName: configName,
+      );
+      if (!ref.mounted) return;
+      if (result.isFailure) {
+        final message = await _presentFailure(result.failure);
+        if (!ref.mounted) return;
+        final updated = (state.value ?? _cachedState ?? baseline).copyWith(
+          error: message,
+          isLoading: false,
+        );
+        _cachedState = updated;
+        state = AsyncData(updated);
+        return;
+      }
+      currentSchedules = result.value;
+      _cacheManager.setSchedules(
+        startDate,
+        endDate,
+        configName,
+        currentSchedules,
+      );
+    }
+
+    // Read after all asynchronous work so concurrent loads keep each other's data.
+    final ScheduleDataUiState current = state.value ?? _cachedState ?? baseline;
+    final List<Schedule> officialSchedules = _scheduleMergeService!
+        .mergeReplacingConfigInRange(
+          existing: _onlyOfficialSchedules(current.schedules),
+          incoming: currentSchedules,
+          range: DateRange(start: startDate, end: endDate),
+          replaceConfigName: configName,
+        );
+    final updated = current.copyWith(
+      schedules: [...personalSchedules, ...officialSchedules],
+      activeConfigName: configName,
+      isLoading: false,
+      error: null,
+    );
+    _cachedState = updated;
+    _lastCacheTime = DateTime.now();
+    state = AsyncData(updated);
   }
 
   Future<void> generateSchedulesForMonth({
@@ -560,13 +598,15 @@ class ScheduleDataNotifier extends _$ScheduleDataNotifier {
       try {
         final Result<List<Schedule>> ensureResult =
             await _ensureMonthSchedulesUseCase!.execute(
-              monthStart: month,
+              monthStart: startDate,
               configName: configName,
             );
         if (ensureResult.isFailure) {
           if (ref.mounted) {
             state = AsyncData(
-              current.copyWith(error: ensureResult.failure.technicalMessage),
+              (state.value ?? _cachedState ?? current).copyWith(
+                error: ensureResult.failure.technicalMessage,
+              ),
             );
           }
           return;
@@ -574,13 +614,25 @@ class ScheduleDataNotifier extends _$ScheduleDataNotifier {
 
         if (!ref.mounted) return;
 
-        // Load directly inside the existing queued operation to avoid
-        // re-entering the loading queue with the same key.
-        await _performScheduleLoading(startDate, endDate, configName);
+        // Ensure already returns the complete month, including any generated rows.
+        _cacheManager.setSchedules(
+          startDate,
+          endDate,
+          configName,
+          ensureResult.value,
+        );
+        await _applyLoadedRange(
+          startDate: startDate,
+          endDate: endDate,
+          configName: configName,
+          baseline: current,
+        );
       } catch (e) {
         if (ref.mounted) {
           state = AsyncData(
-            current.copyWith(error: 'Failed to ensure month schedules'),
+            (state.value ?? _cachedState ?? current).copyWith(
+              error: 'Failed to ensure month schedules',
+            ),
           );
         }
       }

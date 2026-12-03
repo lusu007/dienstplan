@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dienstplan/core/constants/schedule_constants.dart';
+import 'package:dienstplan/core/utils/calendar_date_math.dart';
 import 'package:dienstplan/core/utils/logger.dart';
 import 'package:dienstplan/domain/entities/schedule.dart';
 
@@ -83,6 +84,21 @@ class ScheduleCacheManager {
   ) {
     final key = _generateKey(startDate, endDate, configName);
     final now = DateTime.now();
+
+    // Older overlapping snapshots must not restore removed rows or erase new ones.
+    final start = utcCalendarDateOnly(startDate);
+    final end = utcCalendarDateOnly(endDate);
+    final overlappingKeys = _cache.keys.where((cachedKey) {
+      if (cachedKey.configName != configName) return false;
+      final cachedStart = utcCalendarDateOnly(
+        DateTime.parse(cachedKey.startIso),
+      );
+      final cachedEnd = utcCalendarDateOnly(DateTime.parse(cachedKey.endIso));
+      return !cachedStart.isAfter(end) && !cachedEnd.isBefore(start);
+    }).toList();
+    for (final overlappingKey in overlappingKeys) {
+      _removeCacheEntry(overlappingKey);
+    }
 
     _cache[key] = List.from(schedules);
     _cacheTimestamps[key] = now;

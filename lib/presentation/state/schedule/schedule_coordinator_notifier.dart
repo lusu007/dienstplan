@@ -303,7 +303,10 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
           endDate: endDate,
           configName: configName,
         );
-    await _updateScheduleDataStateOnly();
+    await _updateScheduleDataStateOnly(
+      replaceConfigName: configName,
+      replaceRange: DateRange(start: startDate, end: endDate),
+    );
   }
 
   Future<void> generateSchedulesForMonth({
@@ -313,7 +316,13 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
     await ref
         .read(scheduleDataProvider.notifier)
         .generateSchedulesForMonth(month: month, configName: configName);
-    await _updateScheduleDataStateOnly();
+    await _updateScheduleDataStateOnly(
+      replaceConfigName: configName,
+      replaceRange: DateRange(
+        start: DateTime(month.year, month.month, 1),
+        end: DateTime(month.year, month.month + 1, 0),
+      ),
+    );
   }
 
   Future<void> ensureMonthSchedules({
@@ -323,7 +332,13 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
     await ref
         .read(scheduleDataProvider.notifier)
         .ensureMonthSchedules(month: month, configName: configName);
-    await _updateScheduleDataStateOnly();
+    await _updateScheduleDataStateOnly(
+      replaceConfigName: configName,
+      replaceRange: DateRange(
+        start: DateTime(month.year, month.month, 1),
+        end: DateTime(month.year, month.month + 1, 0),
+      ),
+    );
   }
 
   /// Pulls the latest merged schedules from [scheduleDataProvider] into this
@@ -534,22 +549,35 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
   }
 
   /// Optimized method to update only schedule data state
-  Future<void> _updateScheduleDataStateOnly() async {
+  Future<void> _updateScheduleDataStateOnly({
+    String? replaceConfigName,
+    DateRange? replaceRange,
+  }) async {
+    final loaded = await ref.read(scheduleDataProvider.future);
+    if (!ref.mounted) return;
     final currentState = state.value;
     if (currentState == null) {
       await _refreshState();
       return;
     }
+    final scheduleDataState = ref.read(scheduleDataProvider).value ?? loaded;
 
-    final scheduleDataState = await ref.read(scheduleDataProvider.future);
-
-    // Merge incoming schedules with existing official ones to preserve partner
-    // data (offloaded). User-defined rows are taken only from incoming.
+    // Merge and publish synchronously from the latest states, preserving updates
+    // to the calendar and partner data while the provider future was pending.
     final List<Schedule> mergedSchedules =
-        await ScheduleGenerationIsolate.mergeUpsertByKey(
-          existing: _officialSchedulesOnly(currentState.schedules),
-          incoming: scheduleDataState.schedules,
-        );
+        replaceConfigName != null &&
+            replaceRange != null &&
+            scheduleDataState.error == null
+        ? _scheduleMergeService!.mergeReplacingConfigInRange(
+            existing: _officialSchedulesOnly(currentState.schedules),
+            incoming: scheduleDataState.schedules,
+            range: replaceRange,
+            replaceConfigName: replaceConfigName,
+          )
+        : _scheduleMergeService!.upsertByKey(
+            existing: _officialSchedulesOnly(currentState.schedules),
+            incoming: scheduleDataState.schedules,
+          );
 
     // Only update schedule data-related fields and update index
     final updatedState = currentState
@@ -558,7 +586,9 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
           preferredDutyGroup: scheduleDataState.preferredDutyGroup,
           holidayAccentColorValue: scheduleDataState.holidayAccentColorValue,
           isLoading: scheduleDataState.isLoading || currentState.isLoading,
-          error: scheduleDataState.error ?? currentState.error,
+          error: replaceConfigName != null
+              ? scheduleDataState.error
+              : scheduleDataState.error ?? currentState.error,
         )
         .updateScheduleIndex();
 

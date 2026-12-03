@@ -66,6 +66,25 @@ void main() {
     expect(cache.isCached(start, end, 'A_B'), isTrue);
   });
 
+  test(
+    'new snapshots invalidate only overlapping ranges of the same config',
+    () {
+      final wideEnd = DateTime(2030, 3, 31);
+      cache.setSchedules(start, wideEnd, 'A', []);
+      cache.setSchedules(start, wideEnd, 'A_B', []);
+      cache.setSchedules(DateTime(2030, 4, 1), DateTime(2030, 4, 30), 'A', []);
+      final updated = _schedule('A', nextStart);
+      cache.setSchedules(nextStart, nextEnd, 'A', [updated]);
+      expect(cache.getSchedules(start, wideEnd, 'A'), isNull);
+      expect(cache.getSchedules(start, wideEnd, 'A_B'), isEmpty);
+      expect(
+        cache.getSchedules(DateTime(2030, 4, 1), DateTime(2030, 4, 30), 'A'),
+        isEmpty,
+      );
+      expect(cache.getSchedules(nextStart, nextEnd, 'A'), [updated]);
+    },
+  );
+
   test('clearAll removes set and merged entries and cache statistics', () {
     cache.setSchedules(start, end, 'A', [_schedule('A', start)]);
     cache.mergeSchedules(nextStart, nextEnd, 'A_B', [
