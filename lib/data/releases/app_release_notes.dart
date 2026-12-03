@@ -4,6 +4,50 @@ import 'package:dienstplan/domain/models/release_notes.dart';
 // Maintenance stays in history; only features and important fixes trigger a summary.
 const appReleaseNotes = <AppReleaseNotes>[
   AppReleaseNotes(
+    version: '0.21.1',
+    changes: [
+      ReleaseChange(
+        id: 'calendar-view-setting',
+        title: 'Kalenderansicht auswählen',
+        description:
+            'Unter Einstellungen → Darstellung wählst du zwischen '
+            'Monatskalender und Kalender mit Tagesliste. '
+            'Deine Auswahl bleibt nach einem Neustart erhalten.',
+        importance: ReleaseImportance.feature,
+      ),
+      ReleaseChange(
+        id: 'startup-and-schedule-loading',
+        title: 'Schneller starten, zuverlässiger planen',
+        description:
+            'Die App zeigt den Kalender beim Start früher an. '
+            'Dienste werden beim Monatswechsel zuverlässiger nachgeladen '
+            'und nach Änderungen korrekt aktualisiert. '
+            'Auch die Grafik- und Speichernutzung wurde optimiert.',
+        importance: ReleaseImportance.fix,
+      ),
+      ReleaseChange(
+        id: 'calendar-and-sheet-usability',
+        title: 'Besser lesbar und leichter bedienbar',
+        description:
+            'Dunkle Auswahlfenster sind weniger durchsichtig. '
+            'Kalenderzeilen überlappen bei wenig Platz nicht mehr. '
+            'Die Jahresauswahl hat klarere Beschriftungen und '
+            'berücksichtigt reduzierte Bewegung.',
+        importance: ReleaseImportance.fix,
+      ),
+      ReleaseChange(
+        id: 'settings-selection-reliability',
+        title: 'Zuverlässigere Einstellungen',
+        description:
+            'Die Designauswahl bei der Einrichtung und die Auswahl von '
+            'Ferien und Feiertagen bleiben zuverlässiger erhalten. '
+            'Nach dem Zurücksetzen führt dich die App wieder '
+            'durch die Einrichtung.',
+        importance: ReleaseImportance.fix,
+      ),
+    ],
+  ),
+  AppReleaseNotes(
     version: '0.21.0',
     changes: [
       ReleaseChange(
