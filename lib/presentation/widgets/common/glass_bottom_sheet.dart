@@ -20,6 +20,7 @@ class GlassBottomSheet extends StatefulWidget {
   final double? heightPercentage;
   final bool showHandleBar;
   final VoidCallback? onHandleClose;
+  final Color contentBackgroundColor;
 
   /// When true, the sheet only uses as much height as the content needs (capped
   /// to ~92% of the screen) and scrolls if necessary. When false, uses
@@ -38,6 +39,7 @@ class GlassBottomSheet extends StatefulWidget {
     this.heightPercentage,
     this.showHandleBar = true,
     this.onHandleClose,
+    this.contentBackgroundColor = Colors.transparent,
     this.shrinkToContent = false,
     this.backdropBlurSigma = glassSurfaceBlurBottomSheet,
     this.deferExpensiveEffects = true,
@@ -157,7 +159,7 @@ class _GlassBottomSheetState extends State<GlassBottomSheet> {
               Radius.circular(AppSheetStyle.radius(isDark)),
             ),
             child: Material(
-              color: Colors.transparent,
+              color: widget.contentBackgroundColor,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -207,7 +209,7 @@ class _GlassBottomSheetState extends State<GlassBottomSheet> {
             Radius.circular(AppSheetStyle.radius(isDark)),
           ),
           child: Material(
-            color: Colors.transparent,
+            color: widget.contentBackgroundColor,
             child: Column(
               children: [
                 if (widget.showHandleBar) _buildHandle(),

@@ -523,6 +523,12 @@ class _PersonalCalendarEntrySheetState
         child: GlassBottomSheet(
           onHandleClose: _requestClose,
           shrinkToContent: true,
+          contentBackgroundColor:
+              Theme.of(context).brightness == Brightness.dark
+              ? colorScheme.surface.withValues(
+                  alpha: glassEntryFormContentAlphaDark,
+                )
+              : Colors.transparent,
           children: <Widget>[
             _PersonalEntrySheetHeader(
               title: sheetTitle,
