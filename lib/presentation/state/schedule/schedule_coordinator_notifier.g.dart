@@ -35,7 +35,7 @@ final class ScheduleCoordinatorNotifierProvider
 }
 
 String _$scheduleCoordinatorNotifierHash() =>
-    r'955f8478e5df72b1b8f2a3f03a08a451492a77c2';
+    r'752097e2127963c0a5aee9f6c69c457c494f580c';
 
 abstract class _$ScheduleCoordinatorNotifier
     extends $AsyncNotifier<ScheduleUiState> {
