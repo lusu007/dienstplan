@@ -24,6 +24,7 @@ import 'package:dienstplan/presentation/widgets/common/glass_bottom_sheet.dart';
 
 class ResetBottomsheet {
   static void show(BuildContext context) {
+    final router = context.router;
     showAppGlassBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -33,7 +34,7 @@ class ResetBottomsheet {
       barrierColor: Colors.black.withValues(alpha: glassBarrierAlpha),
       builder: (_) => _ResetConfirmation(
         onComplete: () {
-          if (context.mounted) context.router.replaceAll([const SetupRoute()]);
+          router.replaceAll([const SetupRoute()]);
         },
       ),
     );
