@@ -125,8 +125,8 @@ void main() {
           .settings!
           .glassColor
           .a,
-      0,
-      reason: 'Dark mode retains its original untinted glass surface',
+      closeTo(.95, .005),
+      reason: 'The shared dark fill also covers the native handle and footer',
     );
     expect(route.barrierColor, liquid.GlassDefaults.barrierColor);
     await tester.tap(find.text('Hell'));

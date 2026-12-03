@@ -60,11 +60,10 @@ const double glassSpacingLg = 16;
 const double glassSpacingXl = 24;
 const double glassSpacingXxl = 32;
 
-// Readable content shield above the library material in light modals only.
+// Readable content shields above the shared modal glass material.
 const double glassDialogContentAlphaLight = 0.90;
 
-// Shield dark entry forms from calendar stripes while retaining the glass rim.
-const double glassEntryFormContentAlphaDark = 0.90;
+const double glassDialogContentAlphaDark = 0.90;
 
 // Dialog surface tints / borders (used by GlassDialogSurface)
 const double glassDialogTintAlphaLight = 0.38;

@@ -58,14 +58,16 @@ class ThemeModeBottomsheet {
                       settings: appGlassSettings(
                         context,
                         blur: glassSurfaceBlurBottomSheet,
-                        tint: isDark
-                            ? null
-                            : Theme.of(context).colorScheme.surface.withValues(
-                                alpha:
-                                    1 -
-                                    (1 - glassDialogTintAlphaLight) *
-                                        (1 - glassDialogContentAlphaLight),
-                              ),
+                        // The native handle/footer sit outside the child. Blend
+                        // the shared layers so the whole sheet has one fill.
+                        tint: Color.alphaBlend(
+                          appModalContentColor(context),
+                          Theme.of(context).colorScheme.surface.withValues(
+                            alpha: isDark
+                                ? glassDialogTintAlphaDark
+                                : glassDialogTintAlphaLight,
+                          ),
+                        ),
                       ),
                       padding: EdgeInsets.zero,
                       child: Material(
