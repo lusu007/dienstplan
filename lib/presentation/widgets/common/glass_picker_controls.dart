@@ -1,5 +1,4 @@
 import 'package:dienstplan/core/constants/glass_tokens.dart';
-import 'package:dienstplan/core/l10n/app_localizations.dart';
 import 'package:dienstplan/presentation/widgets/common/app_glass_icon_button.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as liquid;
 import 'package:material_ui/material_ui.dart';
@@ -87,6 +86,7 @@ class GlassPickerPillTrigger extends StatelessWidget {
 
 class GlassPickerIconButton extends StatelessWidget {
   final IconData icon;
+  final String tooltip;
   final VoidCallback? onPressed;
   final double size;
   final double borderRadius;
@@ -94,6 +94,7 @@ class GlassPickerIconButton extends StatelessWidget {
   const GlassPickerIconButton({
     super.key,
     required this.icon,
+    required this.tooltip,
     required this.onPressed,
     this.size = kGlassPickerIconButtonSize,
     this.borderRadius = kGlassPickerIconButtonRadius,
@@ -110,11 +111,7 @@ class GlassPickerIconButton extends StatelessWidget {
           ? liquid.GlassIconButtonShape.circle
           : liquid.GlassIconButtonShape.roundedSquare,
       borderRadius: borderRadius,
-      tooltip: icon == Icons.chevron_left_rounded
-          ? MaterialLocalizations.of(context).backButtonTooltip
-          : icon == Icons.chevron_right_rounded
-          ? AppLocalizations.of(context).continueButton
-          : AppLocalizations.of(context).today,
+      tooltip: tooltip,
     );
   }
 }

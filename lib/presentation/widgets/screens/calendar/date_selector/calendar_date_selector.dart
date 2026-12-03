@@ -3,6 +3,7 @@ import 'package:dienstplan/presentation/widgets/common/app_sheet_style.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dienstplan/core/constants/animation_constants.dart';
+import 'package:dienstplan/core/l10n/app_localizations.dart';
 import 'package:dienstplan/core/constants/calendar_config.dart';
 import 'package:dienstplan/core/constants/glass_tokens.dart';
 import 'package:dienstplan/presentation/state/school_holidays/school_holidays_notifier.dart';
@@ -291,6 +292,8 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
     final String yearText = _displayedYear.toString();
     return _buildPickerHeader(
       label: yearText,
+      leftTooltip: AppLocalizations.of(context).previousYearTooltip,
+      rightTooltip: AppLocalizations.of(context).nextYearTooltip,
       onLeft: _displayedYear > _minYear && _monthPageController != null
           ? () {
               _monthPageController!.previousPage(
@@ -326,6 +329,8 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
     final String label = '$_yearBlockStart – ${_yearBlockStart + 11}';
     return _buildPickerHeader(
       label: label,
+      leftTooltip: AppLocalizations.of(context).previousYearRangeTooltip,
+      rightTooltip: AppLocalizations.of(context).nextYearRangeTooltip,
       onLeft: _yearBlockStart > _minYear && _yearPageController != null
           ? () {
               _yearPageController!.previousPage(
@@ -355,6 +360,8 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
 
   Widget _buildPickerHeader({
     required String label,
+    required String leftTooltip,
+    required String rightTooltip,
     required VoidCallback? onLeft,
     required VoidCallback? onRight,
     required VoidCallback onCenterTap,
@@ -365,6 +372,7 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
         children: [
           GlassPickerIconButton(
             icon: Icons.chevron_left_rounded,
+            tooltip: leftTooltip,
             onPressed: onLeft,
           ),
           Expanded(
@@ -377,6 +385,7 @@ class _CalendarDateSelectorState extends ConsumerState<CalendarDateSelector> {
           ),
           GlassPickerIconButton(
             icon: Icons.chevron_right_rounded,
+            tooltip: rightTooltip,
             onPressed: onRight,
           ),
         ],

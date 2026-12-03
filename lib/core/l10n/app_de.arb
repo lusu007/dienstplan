@@ -1,6 +1,10 @@
 {
   "previousDayTooltip": "Vorheriger Tag",
   "nextDayTooltip": "Nächster Tag",
+  "previousYearTooltip": "Vorheriges Jahr",
+  "nextYearTooltip": "Nächstes Jahr",
+  "previousYearRangeTooltip": "Vorheriger Jahresbereich",
+  "nextYearRangeTooltip": "Nächster Jahresbereich",
   "@@locale": "de",
   "settings": "Einstellungen",
   "@settings": {

@@ -18,6 +18,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get nextDayTooltip => 'Nächster Tag';
 
   @override
+  String get previousYearTooltip => 'Vorheriges Jahr';
+
+  @override
+  String get nextYearTooltip => 'Nächstes Jahr';
+
+  @override
+  String get previousYearRangeTooltip => 'Vorheriger Jahresbereich';
+
+  @override
+  String get nextYearRangeTooltip => 'Nächster Jahresbereich';
+
+  @override
   String get settings => 'Einstellungen';
 
   @override
