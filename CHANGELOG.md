@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.21.1](https://github.com/lusu007/dienstplan/compare/v0.21.0...v0.21.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **android:** optimize release builds and release share image resources ([#495](https://github.com/lusu007/dienstplan/issues/495)) ([d64c7e8](https://github.com/lusu007/dienstplan/commit/d64c7e8062443b613a11e6e92d8f22002979cce4))
+* **android:** preserve release symbols and upload mappings ([#501](https://github.com/lusu007/dienstplan/issues/501)) ([00664ee](https://github.com/lusu007/dienstplan/commit/00664eeb7ccd22e9e304ae0d1228a543a7b0ac08))
+* **android:** qualify window themes by API level ([#498](https://github.com/lusu007/dienstplan/issues/498)) ([e5b15a0](https://github.com/lusu007/dienstplan/commit/e5b15a02aed92cb902600b36ba1eddfa1d71836a))
+* **android:** update build toolchain and lifecycle dependencies ([#504](https://github.com/lusu007/dienstplan/issues/504)) ([1a16d00](https://github.com/lusu007/dienstplan/commit/1a16d008dd7a8bed2585cc3b06d259b05705a941))
+* **cache:** invalidate schedule ranges by exact configuration ([#507](https://github.com/lusu007/dienstplan/issues/507)) ([38c1916](https://github.com/lusu007/dienstplan/commit/38c1916c44366d63dc75e2444cf4901ca22c0f7a))
+* **calendar:** clarify year picker navigation labels ([#516](https://github.com/lusu007/dienstplan/issues/516)) ([03bd30d](https://github.com/lusu007/dienstplan/commit/03bd30dfcc50539da413735a0689838fe128644e))
+* **calendar:** load unvisited months between cached ranges ([#510](https://github.com/lusu007/dienstplan/issues/510)) ([0003553](https://github.com/lusu007/dienstplan/commit/00035530979d21620f4be3ed1504b86f27eb958d))
+* **calendar:** preserve fresh schedule ranges and reuse month loads ([#509](https://github.com/lusu007/dienstplan/issues/509)) ([eacadb2](https://github.com/lusu007/dienstplan/commit/eacadb2f702bc5ffac38c80622a6b9eee33ec2c7))
+* **calendar:** prevent overlapping rows in short month layouts ([#499](https://github.com/lusu007/dienstplan/issues/499)) ([7fdcb7b](https://github.com/lusu007/dienstplan/commit/7fdcb7bcd6f8544cefcf1b88a89eb4fd7977fcc4))
+* **calendar:** respect reduced motion when paging years ([#517](https://github.com/lusu007/dienstplan/issues/517)) ([28d15cb](https://github.com/lusu007/dienstplan/commit/28d15cb23cddeff685929d0f1d0953bd0aff3781))
+* **ci:** repair title checks and retry throttled Maven downloads ([#513](https://github.com/lusu007/dienstplan/issues/513)) ([3ba4e9e](https://github.com/lusu007/dienstplan/commit/3ba4e9e96b5abce713d9ce65460437d5bd30ce47))
+* **ci:** verify optimized Android releases and 16 KB support ([#502](https://github.com/lusu007/dienstplan/issues/502)) ([e0357f1](https://github.com/lusu007/dienstplan/commit/e0357f1e06ec92c39ed045e8f046615ac17b2ec6))
+* **deps:** remove unused local notifications plugin ([#497](https://github.com/lusu007/dienstplan/issues/497)) ([b912c7d](https://github.com/lusu007/dienstplan/commit/b912c7d67e74bcbcf1823e4afe8248981f8aa7b3))
+* **graphics:** reduce prepared backdrop blur rasterization ([#506](https://github.com/lusu007/dienstplan/issues/506)) ([150c541](https://github.com/lusu007/dienstplan/commit/150c5411e32f9f687a943ea4caa6a367105a336d))
+* **images:** decode logos at their rendered size ([#503](https://github.com/lusu007/dienstplan/issues/503)) ([f6f766c](https://github.com/lusu007/dienstplan/commit/f6f766c30cc47c4196e9ee39dfa8afeb4ae289f3))
+* **release:** summarize in-app notes for 0.21.1 ([#521](https://github.com/lusu007/dienstplan/issues/521)) ([5e73785](https://github.com/lusu007/dienstplan/commit/5e73785ae730c233ee42b901bdcb608b42a04ea9))
+* **settings:** expose calendar view selection ([#520](https://github.com/lusu007/dienstplan/issues/520)) ([b874efd](https://github.com/lusu007/dienstplan/commit/b874efd1059b07514789afae4d0e44092d401274))
+* **settings:** preserve holiday selections across sheet restoration ([#511](https://github.com/lusu007/dienstplan/issues/511)) ([a7879f3](https://github.com/lusu007/dienstplan/commit/a7879f35e50ba587fc776da99c53c841fca1d79e))
+* **settings:** return to setup after resetting app data ([#512](https://github.com/lusu007/dienstplan/issues/512)) ([b08be33](https://github.com/lusu007/dienstplan/commit/b08be33efba493831786d6a56645dc83edfb6a1e))
+* **settings:** show open source above developer branding ([#505](https://github.com/lusu007/dienstplan/issues/505)) ([078824c](https://github.com/lusu007/dienstplan/commit/078824ce79de576cbbb36e7f3eb9a469fa369ff4))
+* **setup:** preserve explicitly selected theme ([#514](https://github.com/lusu007/dienstplan/issues/514)) ([0589228](https://github.com/lusu007/dienstplan/commit/058922849394deb7a26df9add7447ea27e1a7828))
+* **startup:** load school holidays without blocking the first frame ([#508](https://github.com/lusu007/dienstplan/issues/508)) ([f13faaa](https://github.com/lusu007/dienstplan/commit/f13faaa729955e7a4255abcd09d3a3bb08a4e5bc))
+* **test:** make backdrop debounce checks deterministic ([#500](https://github.com/lusu007/dienstplan/issues/500)) ([28fe60b](https://github.com/lusu007/dienstplan/commit/28fe60b36b37f0cd033e0e37a7763adee00f69da))
+* **ui:** reduce dark bottom sheet transparency ([#519](https://github.com/lusu007/dienstplan/issues/519)) ([ac69c8a](https://github.com/lusu007/dienstplan/commit/ac69c8adf42e464572bf3b761e3e8c938e03571a))
+
 ## [0.21.0](https://github.com/lusu007/dienstplan/compare/v0.20.0...v0.21.0) (2026-11-29)
 
 
