@@ -49,6 +49,23 @@ SchoolHoliday _holiday(String code) {
   );
 }
 
+class _FailOnceGet extends GetSettingsUseCase {
+  _FailOnceGet(super.repository);
+  bool failNext = false;
+  @override
+  Future<Result<Settings?>> execute() async {
+    if (failNext) {
+      failNext = false;
+      return Result.createFailure<Settings?>(
+        const StorageFailure(
+          technicalMessage: 'Selection persistence failed fixture',
+        ),
+      );
+    }
+    return super.execute();
+  }
+}
+
 class _FailOnceSave extends SaveSettingsUseCase {
   _FailOnceSave(super.repository, super.getter);
   bool failNext = false;
@@ -57,7 +74,9 @@ class _FailOnceSave extends SaveSettingsUseCase {
     if (failNext) {
       failNext = false;
       return Result.createFailure<void>(
-        const StorageFailure(technicalMessage: 'Selection save failed fixture'),
+        const StorageFailure(
+          technicalMessage: 'Selection persistence failed fixture',
+        ),
       );
     }
     return super.execute(value);
@@ -170,6 +189,7 @@ void main() {
   late StartupHolidayRepository holidays;
   late ProviderContainer container;
   late SaveSettingsUseCase save;
+  late GetSettingsUseCase get;
   setUp(() {
     SettingsCache.clearCache();
     SharedPreferences.setMockInitialValues({});
@@ -177,7 +197,7 @@ void main() {
       const Settings(showSchoolHolidays: true, schoolHolidayStateCode: 'HB'),
     );
     holidays = StartupHolidayRepository();
-    final get = GetSettingsUseCase(settings);
+    get = GetSettingsUseCase(settings);
     save = SaveSettingsUseCase(settings, get);
     container = ProviderContainer(
       overrides: [
@@ -196,73 +216,86 @@ void main() {
     SettingsCache.clearCache();
   });
 
-  testWidgets(
-    'selection preserves a save error and retries after section replacement',
-    (tester) async {
-      final saving = _FailOnceSave(settings, GetSettingsUseCase(settings));
-      save = saving;
-      holidays.load = (code) async => Result.success([_holiday(code)]);
-      final version = ValueNotifier(0);
-      addTearDown(version.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            builder: appTestBuilder(
-              builder: (_, child) => AppGlassSheetHost(child: child!),
-            ),
-            locale: const Locale('de'),
-            localizationsDelegates: appLocalizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: ValueListenableBuilder<int>(
-                valueListenable: version,
-                builder: (_, key, _) => SingleChildScrollView(
-                  child: SchoolHolidaysSection(key: ValueKey(key)),
+  for (final failureKind in ['read', 'save']) {
+    testWidgets(
+      'selection preserves holiday data on $failureKind failure and retries after section replacement',
+      (tester) async {
+        final reading = _FailOnceGet(settings);
+        get = reading;
+        final saving = _FailOnceSave(settings, reading);
+        save = saving;
+        final bremen = _holiday('HB');
+        final hamburg = _holiday('HH');
+        holidays.load = (code) async =>
+            Result.success([code == 'HB' ? bremen : hamburg]);
+        final version = ValueNotifier(0);
+        addTearDown(version.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              builder: appTestBuilder(
+                builder: (_, child) => AppGlassSheetHost(child: child!),
+              ),
+              locale: const Locale('de'),
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: ValueListenableBuilder<int>(
+                  valueListenable: version,
+                  builder: (_, key, _) => SingleChildScrollView(
+                    child: SchoolHolidaysSection(key: ValueKey(key)),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Bremen'), findsOneWidget);
-      for (final fail in [true, false]) {
-        saving.failNext = fail;
-        final context = tester.element(find.byType(SchoolHolidaysSection));
-        expect(
-          await tester.runAsync(() => AppGlassSheetHost.prepare(context)),
-          isTrue,
         );
-        await tester.tap(find.text('Bundesland'));
         await tester.pumpAndSettle();
-        expect(find.byType(RawImage), findsWidgets);
-        version.value++;
-        await tester.pump();
-        expect(context.mounted, isFalse);
-        await tester.ensureVisible(find.text('Hamburg'));
-        await tester.tap(find.text('Hamburg'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(settings.settings.schoolHolidayStateCode, fail ? 'HB' : 'HH');
-        expect(find.text(fail ? 'Bremen' : 'Hamburg'), findsOneWidget);
+        expect(find.text('Bremen'), findsOneWidget);
+        for (final fail in [true, false]) {
+          saving.failNext = fail && failureKind == 'save';
+          reading.failNext = fail && failureKind == 'read';
+          final context = tester.element(find.byType(SchoolHolidaysSection));
+          expect(
+            await tester.runAsync(() => AppGlassSheetHost.prepare(context)),
+            isTrue,
+          );
+          await tester.tap(find.text('Bundesland'));
+          await tester.pumpAndSettle();
+          expect(find.byType(RawImage), findsWidgets);
+          version.value++;
+          await tester.pump();
+          expect(context.mounted, isFalse);
+          await tester.ensureVisible(find.text('Hamburg'));
+          await tester.tap(find.text('Hamburg'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(settings.settings.schoolHolidayStateCode, fail ? 'HB' : 'HH');
+          final current = container.read(schoolHolidaysProvider).requireValue;
+          final expected = fail ? bremen : hamburg;
+          expect(current.selectedStateCode, fail ? 'HB' : 'HH');
+          expect(current.allHolidays, [expected]);
+          expect(current.holidaysByDate[expected.startDate], [expected]);
+          expect(find.text(fail ? 'Bremen' : 'Hamburg'), findsOneWidget);
+          expect(
+            find.text('Selection persistence failed fixture'),
+            fail ? findsOneWidget : findsNothing,
+          );
+        }
         expect(
-          find.text('Selection save failed fixture'),
-          fail ? findsOneWidget : findsNothing,
+          container
+              .read(schoolHolidaysProvider)
+              .requireValue
+              .allHolidays
+              .single
+              .stateCode,
+          'HH',
         );
-      }
-      expect(
-        container
-            .read(schoolHolidaysProvider)
-            .requireValue
-            .allHolidays
-            .single
-            .stateCode,
-        'HH',
-      );
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
 
   testWidgets('calendar stays interactive until delayed holidays arrive', (
     tester,
@@ -398,7 +431,7 @@ void main() {
           remoteDataSource: remote,
           localDataSource: _CachedHolidays(stale),
         );
-        final get = GetSettingsUseCase(settings);
+        get = GetSettingsUseCase(settings);
         final cachedContainer = ProviderContainer(
           overrides: [
             getSettingsUseCaseProvider.overrideWith((ref) async => get),
