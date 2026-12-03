@@ -84,7 +84,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
     final SchoolHolidaysUiState? previous = state.value;
     await _runSettingsBackedSchoolHolidaysUpdate(
       previous: previous,
-      restoreSelectedStateOnFailure: false,
+      restorePreviousStateOnFailure: false,
       buildOptimisticState: (SchoolHolidaysUiState p) =>
           p.copyWith(isLoading: true, holidaysByDate: {}, allHolidays: []),
       buildSettingsToSave: (Settings current) => current.copyWith(
@@ -133,7 +133,7 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
     final SchoolHolidaysUiState? previous = state.value;
     await _runSettingsBackedSchoolHolidaysUpdate(
       previous: previous,
-      restoreSelectedStateOnFailure: true,
+      restorePreviousStateOnFailure: true,
       buildOptimisticState: (SchoolHolidaysUiState p) => p.copyWith(
         isLoading: true,
         selectedStateCode: stateCode,
@@ -191,24 +191,28 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
       required Settings loadedSettings,
     })
     onSaveSuccess,
-    required bool restoreSelectedStateOnFailure,
+    required bool restorePreviousStateOnFailure,
   }) async {
     if (previous != null) {
       state = AsyncValue.data(buildOptimisticState(previous));
     }
+    var settingsSaved = false;
+    void publishFailure(String error) {
+      // Roll back the optimistic selection and its cleared holidays together.
+      // Once persisted, keep the new selection even if loading data fails.
+      final base = restorePreviousStateOnFailure && !settingsSaved
+          ? previous ?? state.value
+          : state.value ?? previous;
+      if (base != null) {
+        state = AsyncValue.data(base.copyWith(isLoading: false, error: error));
+      }
+    }
+
     try {
       final Result<Settings?> currentResult = await _getSettingsUseCase
           .execute();
       if (currentResult.isFailure) {
-        final SchoolHolidaysUiState? base = state.value ?? previous;
-        if (base != null) {
-          state = AsyncValue.data(
-            base.copyWith(
-              isLoading: false,
-              error: currentResult.failure.technicalMessage,
-            ),
-          );
-        }
+        publishFailure(currentResult.failure.technicalMessage);
         return;
       }
       final Settings? currentSettings = currentResult.valueIfSuccess;
@@ -221,37 +225,16 @@ class SchoolHolidaysNotifier extends _$SchoolHolidaysNotifier {
       final Settings updatedSettings = buildSettingsToSave(currentSettings);
       final result = await _saveSettingsUseCase.execute(updatedSettings);
       if (result.isSuccess) {
+        settingsSaved = true;
         await onSaveSuccess(
           updatedSettings: updatedSettings,
           loadedSettings: currentSettings,
         );
       } else {
-        final SchoolHolidaysUiState? base = state.value ?? previous;
-        if (base != null) {
-          SchoolHolidaysUiState next = base.copyWith(
-            isLoading: false,
-            error: result.failure.technicalMessage,
-          );
-          if (restoreSelectedStateOnFailure) {
-            next = next.copyWith(
-              selectedStateCode: previous?.selectedStateCode,
-            );
-          }
-          state = AsyncValue.data(next);
-        }
+        publishFailure(result.failure.technicalMessage);
       }
     } catch (e) {
-      final SchoolHolidaysUiState? base = state.value ?? previous;
-      if (base != null) {
-        SchoolHolidaysUiState next = base.copyWith(
-          isLoading: false,
-          error: e.toString(),
-        );
-        if (restoreSelectedStateOnFailure) {
-          next = next.copyWith(selectedStateCode: previous?.selectedStateCode);
-        }
-        state = AsyncValue.data(next);
-      }
+      publishFailure(e.toString());
     }
   }
 
