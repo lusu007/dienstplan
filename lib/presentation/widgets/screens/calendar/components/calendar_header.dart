@@ -96,6 +96,7 @@ class CalendarHeader extends ConsumerWidget {
                   message: l10n.today,
                   child: GlassPickerIconButton(
                     icon: Icons.today_rounded,
+                    tooltip: l10n.today,
                     size: glassPickerTriggerHeight(context),
                     borderRadius: glassSurfaceRadiusPill,
                     onPressed: () {

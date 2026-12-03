@@ -107,6 +107,30 @@ abstract class AppLocalizations {
   /// **'Nächster Tag'**
   String get nextDayTooltip;
 
+  /// No description provided for @previousYearTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorheriges Jahr'**
+  String get previousYearTooltip;
+
+  /// No description provided for @nextYearTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächstes Jahr'**
+  String get nextYearTooltip;
+
+  /// No description provided for @previousYearRangeTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Vorheriger Jahresbereich'**
+  String get previousYearRangeTooltip;
+
+  /// No description provided for @nextYearRangeTooltip.
+  ///
+  /// In de, this message translates to:
+  /// **'Nächster Jahresbereich'**
+  String get nextYearRangeTooltip;
+
   /// Title for the settings screen
   ///
   /// In de, this message translates to:
