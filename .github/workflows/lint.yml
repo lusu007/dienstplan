@@ -156,8 +156,10 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: |
-            ~/.gradle/caches
-            !~/.gradle/caches/build-cache-*
+            ~/.gradle/caches/modules-*
+            ~/.gradle/caches/[0-9]*
+            ~/.gradle/caches/jars-*
+            ~/.gradle/caches/transforms-*
             ~/.gradle/wrapper
           key: ${{ steps.android-setup.outputs.dependency-cache-key }}
 

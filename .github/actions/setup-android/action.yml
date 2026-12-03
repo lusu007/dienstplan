@@ -44,8 +44,10 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: |
-          ~/.gradle/caches
-          !~/.gradle/caches/build-cache-*
+          ~/.gradle/caches/modules-*
+          ~/.gradle/caches/[0-9]*
+          ~/.gradle/caches/jars-*
+          ~/.gradle/caches/transforms-*
           ~/.gradle/wrapper
         key: gradle-deps-v1-${{ runner.os }}-${{ runner.arch }}-java${{ inputs.java-version }}-flutter${{ inputs.flutter-version }}-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
         restore-keys: |
