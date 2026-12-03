@@ -12,25 +12,8 @@ jobs:
       - name: 📂 Checkout code
         uses: actions/checkout@v7
 
-      - name: 🚀 Cache pub deps
-        uses: actions/cache@v6
-        with:
-          path: ~/.pub-cache
-          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
-          restore-keys: ${{ runner.os }}-pub-
-
-      - name: ☕ Setup Java
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      - name: 📱 Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          channel: 'stable'
-          cache: true
+      - name: Setup Android build
+        uses: ./.github/actions/setup-android
 
       - name: 📦 Install dependencies
         run: flutter pub get --enforce-lockfile
@@ -64,7 +47,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --flavor prod --release --build-number=${{ github.run_number }}
+        run: bash .github/scripts/retry-maven-download.sh flutter build apk --flavor prod --release --build-number=${{ github.run_number }}
 
       - name: Preserve APK mappings and symbols
         env:
@@ -80,7 +63,7 @@ jobs:
         env:
           SENTRY_UPLOAD: 'true'
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: ./gradlew :app:uploadSentryProguardMappingsProdRelease
+        run: bash ../.github/scripts/retry-maven-download.sh ./gradlew :app:uploadSentryProguardMappingsProdRelease
 
       - name: Upload APK native symbols to Sentry
         env:
@@ -103,7 +86,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: flutter build appbundle --flavor prod --release --build-number=${{ github.run_number }}
+        run: bash .github/scripts/retry-maven-download.sh flutter build appbundle --flavor prod --release --build-number=${{ github.run_number }}
 
       - name: 🔏 Sign Release
         uses: r0adkll/sign-android-release@v1
@@ -136,12 +119,24 @@ jobs:
             build/app/outputs/bundle/prodRelease/app-prod-release.aab build/release-symbols/aab \
             --revision="$(git rev-parse HEAD)" --version="${APP_VERSION%%+*}" --build-number="$BUILD_NUMBER"
 
+      - name: Verify release artifacts before publishing
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          python3 .github/scripts/verify_android_release.py \
+            --apk "$APK_PATH" \
+            --bundle "$AAB_PATH" \
+            --apk-mapping-dir build/release-symbols/apk \
+            --bundle-mapping-dir build/release-symbols/aab \
+            --zipalign "$ANDROID_HOME/build-tools/36.0.0/zipalign" \
+            > build/release-symbols/verification.json
+          cat build/release-symbols/verification.json
+
       - name: Upload bundle R8 mapping to Sentry
         working-directory: android
         env:
           SENTRY_UPLOAD: 'true'
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: ./gradlew :app:uploadSentryProguardMappingsProdRelease
+        run: bash ../.github/scripts/retry-maven-download.sh ./gradlew :app:uploadSentryProguardMappingsProdRelease
 
       - name: Upload bundle native symbols to Sentry
         env:
