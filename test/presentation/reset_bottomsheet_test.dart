@@ -1,3 +1,11 @@
+import 'package:dienstplan/presentation/state/partner/partner_notifier.dart';
+import 'package:dienstplan/presentation/state/partner/partner_ui_state.dart';
+import 'package:dienstplan/core/routing/app_router.dart';
+import 'package:dienstplan/presentation/state/setup/setup_notifier.dart';
+import 'package:dienstplan/presentation/state/setup/setup_ui_state.dart';
+import 'package:dienstplan/domain/entities/personal_calendar_entry.dart';
+import 'package:dienstplan/presentation/widgets/common/app_glass_sheet.dart';
+
 import '../support/app_test_builder.dart';
 
 import 'package:dienstplan/core/l10n/app_localizations_delegates.dart';
@@ -22,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ResetRepo implements PersonalCalendarRepository {
+  final entries = <PersonalCalendarEntry>[];
   int deletes = 0;
   bool fails = false;
   Completer<void>? deleting;
@@ -29,6 +38,7 @@ class _ResetRepo implements PersonalCalendarRepository {
   Future<Result<void>> deleteAll() async {
     deletes++;
     await deleting?.future;
+    if (!fails) entries.clear();
     return fails
         ? Result.createFailure(
             const StorageFailure(technicalMessage: 'offline'),
@@ -60,7 +70,10 @@ class _ResetSettings extends SettingsNotifier {
   _ResetSettings(this.stats);
   final _ResetSettingsStats stats;
   @override
-  Future<SettingsUiState> build() async => SettingsUiState.initial();
+  Future<SettingsUiState> build() async => SettingsUiState.initial().copyWith(
+    activeConfigName: 'test-plan',
+    myDutyGroup: '1',
+  );
   @override
   Future<void> reset() async {
     stats.resets++;
@@ -70,6 +83,17 @@ class _ResetSettings extends SettingsNotifier {
       ),
     );
   }
+}
+
+class _Partner extends PartnerNotifier {
+  @override
+  Future<PartnerUiState> build() async => PartnerUiState.initial();
+}
+
+class _Setup extends SetupNotifier {
+  @override
+  Future<SetupUiState> build() async =>
+      SetupUiState.initial().copyWith(isLoading: false);
 }
 
 class _ResetData extends ScheduleDataNotifier {
@@ -96,6 +120,122 @@ class _ResetRouter implements StackRouter {
 }
 
 void main() {
+  for (final replaceLauncher in [false, true]) {
+    testWidgets(
+      'successful reset shows setup after replaced launcher=$replaceLauncher',
+      (tester) async {
+        final entry = PersonalCalendarEntry(
+          id: 'reset-test',
+          kind: PersonalCalendarEntryKind.personalDuty,
+          title: 'Reset Test',
+          date: DateTime(2026, 12, 3),
+          isAllDay: true,
+          dutyGroupName: '1',
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        );
+        final repo = _ResetRepo()..entries.add(entry);
+        final config = _ResetConfig();
+        final settings = _ResetSettingsStats();
+        final version = ValueNotifier(0);
+        addTearDown(version.dispose);
+        late BuildContext launcherContext;
+        final router = RootStackRouter.build(
+          routes: [
+            NamedRouteDef(
+              name: 'ResetSettings',
+              path: '/',
+              initial: true,
+              builder: (_, _) => Scaffold(
+                body: ValueListenableBuilder<int>(
+                  valueListenable: version,
+                  builder: (_, value, _) => Builder(
+                    key: ValueKey(value),
+                    builder: (context) {
+                      launcherContext = context;
+                      return Column(
+                        children: [
+                          const Text('Configured settings'),
+                          Text(entry.title),
+                          TextButton(
+                            onPressed: () => ResetBottomsheet.show(context),
+                            child: const Text('Open reset'),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+            AutoRoute(page: SetupRoute.page, path: '/setup'),
+          ],
+        );
+        addTearDown(router.dispose);
+        final container = ProviderContainer.test(
+          overrides: [
+            personalCalendarRepositoryProvider.overrideWith(
+              (ref) async => repo,
+            ),
+            scheduleConfigServiceProvider.overrideWith((ref) async => config),
+            settingsProvider.overrideWith(() => _ResetSettings(settings)),
+            scheduleDataProvider.overrideWith(_ResetData.new),
+            setupProvider.overrideWith(_Setup.new),
+            partnerProvider.overrideWith(_Partner.new),
+          ],
+        );
+        container.listen(settingsProvider, (_, _) {});
+        await container.read(settingsProvider.future);
+        expect(
+          container.read(settingsProvider).requireValue.activeConfigName,
+          'test-plan',
+        );
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              builder: appTestBuilder(
+                builder: (_, child) => AppGlassSheetHost(child: child!),
+              ),
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: router.config(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Reset Test'), findsOneWidget);
+        expect(
+          await tester.runAsync(
+            () => AppGlassSheetHost.prepare(launcherContext),
+          ),
+          isTrue,
+        );
+        final original = launcherContext;
+        await tester.tap(find.text('Open reset'));
+        await tester.pumpAndSettle();
+        expect(find.byType(RawImage), findsWidgets);
+        if (replaceLauncher) {
+          version.value++;
+          await tester.pump();
+          expect(original.mounted, isFalse);
+        }
+        await tester.tap(find.text('Zurücksetzen').last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(repo.entries, isEmpty);
+        expect(
+          container.read(settingsProvider).requireValue.activeConfigName,
+          isNull,
+        );
+        expect(router.stack.map((page) => page.name), [SetupRoute.name]);
+        expect(find.text('Hallo! 👋'), findsOneWidget);
+        expect(find.text('Configured settings'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
   for (final failure in ['storage', 'settings', 'none']) {
     testWidgets(
       'reset $failure guards deletion and navigates only on complete success',
@@ -186,7 +326,13 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            builder: appTestBuilder(),
+            builder: appTestBuilder(
+              builder: (_, child) => StackRouterScope(
+                controller: _ResetRouter(),
+                stateHash: 0,
+                child: child!,
+              ),
+            ),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
@@ -227,7 +373,13 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            builder: appTestBuilder(),
+            builder: appTestBuilder(
+              builder: (_, child) => StackRouterScope(
+                controller: _ResetRouter(),
+                stateHash: 0,
+                child: child!,
+              ),
+            ),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
