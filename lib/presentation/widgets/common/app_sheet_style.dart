@@ -1,21 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:dienstplan/core/constants/glass_tokens.dart';
 
-/// Readable content fill shared by the app and package modal adapters.
-Color appModalContentColor(BuildContext context) {
-  final theme = Theme.of(context);
-  final isDark = theme.brightness == Brightness.dark;
-  final surface = isDark
-      ? Color.alphaBlend(
-          theme.colorScheme.primary.withValues(alpha: glassDialogAccentMixDark),
-          theme.colorScheme.surfaceContainerHigh,
-        )
-      : theme.colorScheme.surface;
-  return surface.withValues(
-    alpha: isDark ? glassDialogContentAlphaDark : glassDialogContentAlphaLight,
-  );
-}
-
 /// Restricts the inner Light material recipe to modal content.
 class AppModalSurfaceScope extends InheritedWidget {
   const AppModalSurfaceScope({super.key, required super.child});

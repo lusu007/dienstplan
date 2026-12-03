@@ -38,10 +38,14 @@ class GlassDialogSurface extends StatelessWidget {
                 : glassDialogTintAlphaLight,
           ),
           child: AppModalSurfaceScope(
-            child: ColoredBox(
-              color: appModalContentColor(context),
-              child: child,
-            ),
+            child: isDark
+                ? child
+                : ColoredBox(
+                    color: scheme.surface.withValues(
+                      alpha: glassDialogContentAlphaLight,
+                    ),
+                    child: child,
+                  ),
           ),
         ),
       ),
