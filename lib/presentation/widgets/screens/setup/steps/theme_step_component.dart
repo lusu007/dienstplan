@@ -29,10 +29,7 @@ class ThemeStepComponent extends ConsumerWidget {
       title: title,
       leadingIcon: icon,
       isSelected: isSelected,
-      onTap: () async {
-        final newTheme = selectedTheme == pref ? ThemePreference.system : pref;
-        onThemeChanged(newTheme);
-      },
+      onTap: () => onThemeChanged(pref),
       mainColor: Theme.of(context).colorScheme.primary,
     );
   }
