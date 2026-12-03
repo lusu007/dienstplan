@@ -6,7 +6,10 @@ Color appModalContentColor(BuildContext context) {
   final theme = Theme.of(context);
   final isDark = theme.brightness == Brightness.dark;
   final surface = isDark
-      ? theme.colorScheme.surfaceContainerHigh
+      ? Color.alphaBlend(
+          theme.colorScheme.primary.withValues(alpha: glassDialogAccentMixDark),
+          theme.colorScheme.surfaceContainerHigh,
+        )
       : theme.colorScheme.surface;
   return surface.withValues(
     alpha: isDark ? glassDialogContentAlphaDark : glassDialogContentAlphaLight,
