@@ -89,6 +89,7 @@ class _Configs implements ConfigRepository {
 class _Data extends ScheduleDataNotifier {
   static bool failNext = false;
   static int builds = 0;
+  static List<Schedule>? initialSchedules;
   @override
   Future<ScheduleDataUiState> build() async {
     builds++;
@@ -97,16 +98,18 @@ class _Data extends ScheduleDataNotifier {
       return ScheduleDataUiState.initial().copyWith(error: 'Unavailable');
     }
     return ScheduleDataUiState.initial().copyWith(
-      schedules: [
-        Schedule(
-          date: DateTime.now(),
-          service: 'Frühdienst',
-          dutyGroupId: '1',
-          dutyTypeId: 'F',
-          dutyGroupName: '1',
-          configName: 'Plan A',
-        ),
-      ],
+      schedules:
+          initialSchedules ??
+          [
+            Schedule(
+              date: DateTime.now(),
+              service: 'Frühdienst',
+              dutyGroupId: '1',
+              dutyTypeId: 'F',
+              dutyGroupName: '1',
+              configName: 'Plan A',
+            ),
+          ],
     );
   }
 }
@@ -116,6 +119,7 @@ class _Schedules implements GetSchedulesUseCase {
   static String? failingConfig;
   static Completer<void>? loading;
   static Completer<void>? requestStarted;
+  static List<Schedule>? rows;
   @override
   Future<Result<List<Schedule>>> executeForDateRange({
     required DateTime startDate,
@@ -128,6 +132,24 @@ class _Schedules implements GetSchedulesUseCase {
     }
     await loading?.future;
     if (configName == failingConfig) throw StateError('offline');
+    if (rows != null) {
+      final start = DateTime.utc(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+      );
+      final end = DateTime.utc(endDate.year, endDate.month, endDate.day);
+      return Result.success(
+        rows!
+            .where(
+              (schedule) =>
+                  schedule.configName == configName &&
+                  !schedule.date.isBefore(start) &&
+                  !schedule.date.isAfter(end),
+            )
+            .toList(),
+      );
+    }
     return Result.success(<Schedule>[
       if (configName == 'Plan A')
         Schedule(
@@ -146,11 +168,33 @@ class _Schedules implements GetSchedulesUseCase {
 }
 
 class _Ensure implements EnsureMonthSchedulesUseCase {
+  static final requests = <(String, int, int)>[];
   @override
   Future<Result<List<Schedule>>> execute({
     required String configName,
     required DateTime monthStart,
-  }) async => Result.success(<Schedule>[]);
+  }) async {
+    requests.add((configName, monthStart.year, monthStart.month));
+    if (_Schedules.rows == null) return Result.success(<Schedule>[]);
+    final generated = <Schedule>[
+      for (
+        int day = 1;
+        day <= DateTime(monthStart.year, monthStart.month + 1, 0).day;
+        day++
+      )
+        Schedule(
+          date: DateTime.utc(monthStart.year, monthStart.month, day),
+          service: 'Frühdienst',
+          dutyGroupId: '1',
+          dutyTypeId: 'F',
+          dutyGroupName: '1',
+          configName: configName,
+        ),
+    ];
+    _Schedules.rows!.addAll(generated);
+    return Result.success(generated);
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -172,6 +216,9 @@ void main() {
     _Schedules.requestStarted = null;
     _Data.builds = 0;
     _Data.failNext = false;
+    _Data.initialSchedules = null;
+    _Schedules.rows = null;
+    _Ensure.requests.clear();
     store = _SettingsStore();
     configs = _Configs();
     configsReady = Completer<GetConfigsUseCase>();
@@ -219,6 +266,79 @@ void main() {
       isFalse,
     );
   });
+
+  for (final partner in [false, true]) {
+    test('${partner ? 'partner' : 'own'} plan fills an unvisited month '
+        'between loaded calendar ranges', () async {
+      final name = partner ? 'Plan B' : 'Plan A';
+      store.value = partner
+          ? const Settings(partnerConfigName: 'Plan B', partnerDutyGroup: '1')
+          : const Settings(activeConfigName: 'Plan A', myDutyGroup: '1');
+      final initial = <Schedule>[
+        for (int month = 11; month <= 13; month++)
+          for (int day = 1; day <= DateTime(2026, month + 1, 0).day; day++)
+            Schedule(
+              date: DateTime.utc(2026, month, day),
+              service: 'Frühdienst',
+              dutyGroupId: '1',
+              dutyTypeId: 'F',
+              dutyGroupName: '1',
+              configName: name,
+            ),
+      ];
+      _Data.initialSchedules = initial;
+      _Schedules.rows = List.of(initial);
+      await container.read(calendarProvider.future);
+      await container
+          .read(calendarProvider.notifier)
+          .setFocusedDay(DateTime(2026, 12, 1));
+      configsReady.complete(GetConfigsUseCase(configs));
+      await container.read(scheduleCoordinatorProvider.future);
+      final coordinator = container.read(scheduleCoordinatorProvider.notifier);
+      await coordinator.setSelectedDay(DateTime(2026, 12, 3));
+      await coordinator.setFocusedDay(DateTime(2029, 6, 1));
+      await coordinator.retryFailedLoad();
+      expect(
+        container
+            .read(scheduleCoordinatorProvider)
+            .value!
+            .schedules
+            .any(
+              (s) =>
+                  s.configName == name && s.date == DateTime.utc(2029, 6, 15),
+            ),
+        isTrue,
+      );
+      await coordinator.setFocusedDay(DateTime(2028, 6, 1));
+      await coordinator.retryFailedLoad();
+      final state = container.read(scheduleCoordinatorProvider).value!;
+      expect(
+        state.schedules.any(
+          (s) => s.configName == name && s.date == DateTime.utc(2028, 6, 15),
+        ),
+        isTrue,
+      );
+      expect(
+        state.hasDataForRange(
+          name,
+          DateTime(2028, 5, 1),
+          DateTime(2028, 7, 31),
+        ),
+        isTrue,
+      );
+      expect(
+        _Ensure.requests,
+        containsAll([(name, 2028, 5), (name, 2028, 6), (name, 2028, 7)]),
+      );
+      final count = _Ensure.requests.length;
+      await coordinator.retryFailedLoad();
+      expect(
+        _Ensure.requests.length,
+        count,
+        reason: 'Complete months must not be ensured again',
+      );
+    });
+  }
 
   test('retry requests the retained distant focus', () async {
     configsReady.complete(GetConfigsUseCase(configs));

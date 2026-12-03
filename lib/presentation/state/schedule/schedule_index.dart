@@ -1,3 +1,4 @@
+import 'package:dienstplan/core/utils/calendar_date_math.dart';
 import 'package:dienstplan/domain/entities/schedule.dart';
 import 'package:dienstplan/domain/value_objects/date_range.dart';
 
@@ -47,9 +48,10 @@ class ScheduleIndex {
           .addAll(configSchedules);
 
       // Maintain sorted cache incrementally
-      final List<Schedule> sorted = List<Schedule>.from(
-        _schedulesByConfig[configName]!,
-      )..sort((a, b) => a.date.compareTo(b.date));
+      final List<Schedule> sorted =
+          List<Schedule>.from(_schedulesByConfig[configName]!)..sort(
+            (a, b) => _normalizeDate(a.date).compareTo(_normalizeDate(b.date)),
+          );
       _sortedByConfig[configName] = sorted;
 
       // Update coverage ranges
@@ -87,7 +89,9 @@ class ScheduleIndex {
 
         // Maintain sorted cache after removal
         final List<Schedule> sorted = List<Schedule>.from(configSchedules)
-          ..sort((a, b) => a.date.compareTo(b.date));
+          ..sort(
+            (a, b) => _normalizeDate(a.date).compareTo(_normalizeDate(b.date)),
+          );
         _sortedByConfig[configName] = sorted;
       }
 
@@ -99,8 +103,9 @@ class ScheduleIndex {
   /// Replaces all schedules for a config and updates coverage ranges.
   void replaceSchedulesForConfig(String configName, List<Schedule> schedules) {
     _schedulesByConfig[configName] = List.from(schedules);
-    final List<Schedule> sorted = List<Schedule>.from(schedules)
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final List<Schedule> sorted = List<Schedule>.from(
+      schedules,
+    )..sort((a, b) => _normalizeDate(a.date).compareTo(_normalizeDate(b.date)));
     _sortedByConfig[configName] = sorted;
     _updateCoverageRanges(configName, schedules);
   }
@@ -199,10 +204,10 @@ class ScheduleIndex {
 
     while (left <= right) {
       final mid = (left + right) ~/ 2;
-      final schedule = schedules[mid];
+      final scheduleDate = _normalizeDate(schedules[mid].date);
 
-      if (schedule.date.isAtSameMomentAs(target) ||
-          schedule.date.isAfter(target)) {
+      if (scheduleDate.isAtSameMomentAs(target) ||
+          scheduleDate.isAfter(target)) {
         result = mid;
         right = mid - 1;
       } else {
@@ -224,7 +229,9 @@ class ScheduleIndex {
     final allSchedules = _schedulesByConfig[configName] ?? [];
 
     // Extract unique dates and sort them
-    final dates = allSchedules.map((s) => s.date).toSet().toList()..sort();
+    final dates =
+        allSchedules.map((s) => _normalizeDate(s.date)).toSet().toList()
+          ..sort();
 
     // Merge consecutive dates into ranges
     final ranges = _mergeConsecutiveDates(dates);
@@ -272,7 +279,7 @@ class ScheduleIndex {
   }
 
   DateTime _normalizeDate(DateTime date) {
-    return DateTime(date.year, date.month, date.day);
+    return utcCalendarDateOnly(date);
   }
 
   /// Gets all schedules for a specific config.

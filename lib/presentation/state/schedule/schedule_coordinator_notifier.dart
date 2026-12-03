@@ -691,27 +691,6 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
 
   // Removed unused _hasCompleteDataForRange after switching to delta loading
 
-  /// Computes the current min/max coverage for the given config in memory.
-  DateRange? _getConfigCoverageRange(
-    List<Schedule> schedules,
-    String configName,
-  ) {
-    final List<Schedule> filtered = schedules
-        .where((Schedule s) => s.configName == configName)
-        .toList();
-    if (filtered.isEmpty) return null;
-    DateTime minDate = filtered.first.date;
-    DateTime maxDate = filtered.first.date;
-    for (final Schedule s in filtered) {
-      if (s.date.isBefore(minDate)) minDate = s.date;
-      if (s.date.isAfter(maxDate)) maxDate = s.date;
-    }
-    // Normalize to month start / end
-    final DateTime start = DateTime(minDate.year, minDate.month, 1);
-    final DateTime end = DateTime(maxDate.year, maxDate.month + 1, 0);
-    return DateRange(start: start, end: end);
-  }
-
   /// Triggers dynamic loading when focused day changes (e.g., via chevron navigation)
   Future<void> _triggerDynamicLoadingForFocusedDay(DateTime focusedDay) async {
     try {
@@ -726,62 +705,19 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
       final DateRange focusedRange = _resolveDateRangePolicy()
           .computeFocusedRange(focusedDay);
 
-      // Determine minimal missing ranges compared to current in-memory coverage.
-      final DateRange? coverage = _getConfigCoverageRange(
-        current.schedules,
+      // Check real day coverage, including holes between previously loaded ranges.
+      if (current.hasDataForRange(
+        activeConfigName,
+        focusedRange.start,
+        focusedRange.end,
+      )) {
+        return;
+      }
+      await _ensureAndLoadRange(
+        focusedRange.start,
+        focusedRange.end,
         activeConfigName,
       );
-
-      if (coverage == null) {
-        await _ensureAndLoadRange(
-          focusedRange.start,
-          focusedRange.end,
-          activeConfigName,
-        );
-        await _refreshState();
-        return;
-      }
-
-      final List<DateRange> deltas = <DateRange>[];
-
-      // Backward delta: from focused start to before coverage start
-      if (focusedRange.start.isBefore(coverage.start)) {
-        final DateTime deltaStart = DateTime(
-          focusedRange.start.year,
-          focusedRange.start.month,
-          1,
-        );
-        final DateTime deltaEnd = DateTime(
-          coverage.start.year,
-          coverage.start.month,
-          1,
-        ).subtract(const Duration(days: 1));
-        deltas.add(DateRange(start: deltaStart, end: deltaEnd));
-      }
-
-      // Forward delta: from after coverage end to focused end
-      if (focusedRange.end.isAfter(coverage.end)) {
-        final DateTime deltaStart = DateTime(
-          coverage.end.year,
-          coverage.end.month + 1,
-          1,
-        );
-        final DateTime deltaEnd = DateTime(
-          focusedRange.end.year,
-          focusedRange.end.month + 1,
-          0,
-        );
-        deltas.add(DateRange(start: deltaStart, end: deltaEnd));
-      }
-
-      if (deltas.isEmpty) {
-        return;
-      }
-
-      for (final DateRange delta in deltas) {
-        await _ensureAndLoadRange(delta.start, delta.end, activeConfigName);
-      }
-
       await _refreshState();
     } catch (e) {
       AppLogger.e(
@@ -824,11 +760,7 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
       );
       if (result.isFailure) throw result.failure;
       final List<Schedule> allPartner = <Schedule>[...result.value];
-      // Only ensure months outside current in-memory coverage
-      final DateRange? coverage = _getConfigCoverageRange(
-        (state.value ?? current).schedules,
-        partnerConfig,
-      );
+      final ScheduleUiState coverage = state.value ?? current;
       final List<Future<void>> ensureTasks = <Future<void>>[];
       for (int i = -kMonthsPrefetchRadius; i <= kMonthsPrefetchRadius; i++) {
         final DateTime monthStart = DateTime(
@@ -841,11 +773,7 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
           monthStart.month + 1,
           0,
         );
-        final bool outsideCoverage =
-            coverage == null ||
-            monthEnd.isBefore(coverage.start) ||
-            monthStart.isAfter(coverage.end);
-        if (outsideCoverage) {
+        if (!coverage.hasDataForRange(partnerConfig, monthStart, monthEnd)) {
           ensureTasks.add(() async {
             final result = await _ensureMonthSchedulesUseCase!.execute(
               configName: partnerConfig,
@@ -931,13 +859,9 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
       );
       if (ownResult.isFailure) throw ownResult.failure;
 
-      // Ensure own months around the focused period so data exists for chips,
-      // but only for months outside current in-memory coverage
+      // Ensure months whose calendar days are not completely covered in memory.
       final List<Schedule> allOwn = <Schedule>[...ownResult.value];
-      final DateRange? coverage = _getConfigCoverageRange(
-        (state.value ?? current).schedules,
-        activeName,
-      );
+      final ScheduleUiState coverage = state.value ?? current;
       final List<Future<void>> ensureTasks = <Future<void>>[];
       for (int i = -kMonthsPrefetchRadius; i <= kMonthsPrefetchRadius; i++) {
         final DateTime monthStart = DateTime(
@@ -950,11 +874,7 @@ class ScheduleCoordinatorNotifier extends _$ScheduleCoordinatorNotifier {
           monthStart.month + 1,
           0,
         );
-        final bool outsideCoverage =
-            coverage == null ||
-            monthEnd.isBefore(coverage.start) ||
-            monthStart.isAfter(coverage.end);
-        if (outsideCoverage) {
+        if (!coverage.hasDataForRange(activeName, monthStart, monthEnd)) {
           ensureTasks.add(() async {
             final result = await _ensureMonthSchedulesUseCase!.execute(
               configName: activeName,
