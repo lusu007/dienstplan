@@ -128,5 +128,18 @@
       "rhythm": "5wochen_lehe",
       "offset_weeks": 1
     }
-  ]
+  ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "N": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S",
+      "N"
+    ]
+  }
 }

@@ -77,5 +77,16 @@
       "rhythm": "2wochen5tage_standard",
       "offset_weeks": 1
     }
-  ]
+  ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S"
+    ]
+  }
 }

@@ -92,5 +92,16 @@
       "rhythm": "3wochen_leherheide",
       "offset_weeks": 0
     }
-  ]
+  ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S"
+    ]
+  }
 }

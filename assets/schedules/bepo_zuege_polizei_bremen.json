@@ -173,5 +173,23 @@
         "rhythm": "bepo_standard",
         "offset_weeks": 2
       }
+    ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "N": "duty",
+      "A-Tag": "duty",
+      "Regio": "duty",
+      "SL 1": "duty",
+      "SL 2": "duty",
+      "SL 3": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S",
+      "N"
     ]
   }
+}

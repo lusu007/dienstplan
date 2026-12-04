@@ -1,7 +1,9 @@
+import 'package:dienstplan/domain/voice/voice_schedule_metadata.dart';
 import 'package:dienstplan/data/models/duty_type.dart';
 
 class DutyScheduleConfig {
   final String version;
+  final VoiceScheduleMetadata? voiceMetadata;
   final Meta meta;
   final Map<String, DutyType> dutyTypes;
   final List<String> dutyTypeOrder;
@@ -10,6 +12,7 @@ class DutyScheduleConfig {
 
   DutyScheduleConfig({
     required this.version,
+    this.voiceMetadata,
     required this.meta,
     required this.dutyTypes,
     required this.dutyTypeOrder,
@@ -23,6 +26,11 @@ class DutyScheduleConfig {
   factory DutyScheduleConfig.fromMap(Map<String, dynamic> map) {
     return DutyScheduleConfig(
       version: map['version'] as String,
+      voiceMetadata: map['voice_queries'] == null
+          ? null
+          : VoiceScheduleMetadata.fromMap(
+              Map<String, dynamic>.from(map['voice_queries'] as Map),
+            ),
       meta: Meta.fromMap(map['meta'] as Map<String, dynamic>),
       dutyTypes: (map['duty_types'] as Map<String, dynamic>).map(
         (key, value) =>
@@ -42,6 +50,7 @@ class DutyScheduleConfig {
   Map<String, dynamic> toMap() {
     return {
       'version': version,
+      if (voiceMetadata != null) 'voice_queries': voiceMetadata!.toMap(),
       'meta': meta.toMap(),
       'duty_types': dutyTypes.map((key, value) => MapEntry(key, value.toMap())),
       'duty_type_order': dutyTypeOrder,
