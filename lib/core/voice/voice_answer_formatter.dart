@@ -8,6 +8,10 @@ class VoiceAnswerFormatter {
   String format(VoiceAnswer a, AppLocalizations l) {
     String date(DateTime d) => DateFormat('EEEE, d. MMMM yyyy', 'de').format(d);
     final partner = a.subject == VoiceSubject.partner;
+    final group = a.subject == VoiceSubject.group;
+    final prefix = group
+        ? '${l.voicePlanPrefix} ${l.voiceGroupContext(a.subjectName ?? a.duties.firstOrNull?.groupName ?? a.todayDuties.firstOrNull?.groupName ?? '')}'
+        : l.voicePlanPrefix;
     final parts = <String>[];
     final freeQuery = [
       VoiceQueryKind.nextFree,
@@ -19,9 +23,13 @@ class VoiceAnswerFormatter {
         freeQuery
             ? (a.kind == VoiceQueryKind.commonFree
                   ? l.voiceTodayCommonFree
+                  : group
+                  ? l.voiceTodayGroupFree
                   : partner
                   ? l.voiceTodayPartnerFree
                   : l.voiceTodayFree)
+            : group
+            ? l.voiceTodayGroup(d.dutyLabel)
             : partner
             ? l.voiceTodayPartner(d.dutyLabel)
             : l.voiceTodayOwn(d.dutyLabel),
@@ -42,7 +50,7 @@ class VoiceAnswerFormatter {
         return l.voiceFailed;
       case VoiceStatus.notFound:
         parts.add(l.voiceNoMatch(date(a.searchedThrough!)));
-        return '${l.voicePlanPrefix} ${parts.join(' ')}';
+        return '$prefix ${parts.join(' ')}';
       case VoiceStatus.success:
         break;
     }
@@ -50,30 +58,54 @@ class VoiceAnswerFormatter {
       parts.add(l.voiceReference(date(ref.date), ref.dutyLabel));
     }
     if (freeQuery) {
-      parts.add(
-        a.kind == VoiceQueryKind.commonFree
-            ? l.voiceCommonRange(
-                date(a.periodStart!),
-                date(a.periodEnd!),
-                a.count!,
-              )
-            : partner
-            ? l.voicePartnerFreeRange(
-                date(a.periodStart!),
-                date(a.periodEnd!),
-                a.count!,
-              )
-            : l.voiceFreeRange(
-                date(a.periodStart!),
-                date(a.periodEnd!),
-                a.count!,
-              ),
-      );
-      if (a.continuesBeyondHorizon) parts.add(l.voiceOpenRange);
+      if (a.continuesBeyondHorizon) {
+        parts.add(
+          a.kind == VoiceQueryKind.commonFree
+              ? l.voiceCommonOpenRange(
+                  date(a.periodStart!),
+                  a.count!,
+                  date(a.periodEnd!),
+                )
+              : partner
+              ? l.voicePartnerOpenFreeRange(
+                  date(a.periodStart!),
+                  a.count!,
+                  date(a.periodEnd!),
+                )
+              : l.voiceOpenFreeRange(
+                  date(a.periodStart!),
+                  a.count!,
+                  date(a.periodEnd!),
+                ),
+        );
+        parts.add(l.voiceOpenRange);
+      } else {
+        parts.add(
+          a.kind == VoiceQueryKind.commonFree
+              ? l.voiceCommonRange(
+                  date(a.periodStart!),
+                  date(a.periodEnd!),
+                  a.count!,
+                )
+              : partner
+              ? l.voicePartnerFreeRange(
+                  date(a.periodStart!),
+                  date(a.periodEnd!),
+                  a.count!,
+                )
+              : l.voiceFreeRange(
+                  date(a.periodStart!),
+                  date(a.periodEnd!),
+                  a.count!,
+                ),
+        );
+      }
       if (a.duties.isNotEmpty) {
         final d = a.duties.first;
         parts.add(
-          partner
+          group
+              ? l.voiceNextGroup(date(d.date), d.dutyLabel)
+              : partner
               ? l.voiceNextPartner(date(d.date), d.dutyLabel)
               : l.voiceNextOwn(date(d.date), d.dutyLabel),
         );
@@ -87,7 +119,9 @@ class VoiceAnswerFormatter {
     } else if (a.kind == VoiceQueryKind.nextDuty) {
       final d = a.duties.single;
       parts.add(
-        partner
+        group
+            ? l.voiceNextGroup(date(d.date), d.dutyLabel)
+            : partner
             ? l.voiceNextPartner(date(d.date), d.dutyLabel)
             : l.voiceNextOwn(date(d.date), d.dutyLabel),
       );
@@ -106,6 +140,6 @@ class VoiceAnswerFormatter {
         );
       }
     }
-    return '${l.voicePlanPrefix} ${parts.join(' ')}';
+    return '$prefix ${parts.join(' ')}';
   }
 }

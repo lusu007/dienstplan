@@ -19,4 +19,13 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(AskDienstplanIntent.calendarDate(instant, calendar: calendar), "2026-09-15")
   }
 
+  @available(iOS 16.0, *)
+  func testSpokenQuestionPresetsBindTheirDistinguishingParameters() {
+    XCTAssertEqual(DienstplanQuestion.nextPartnerDuty.parameters()["subject"] as? String, "partner")
+    XCTAssertEqual(DienstplanQuestion.previousShift.parameters()["direction"] as? String, "previous")
+    XCTAssertEqual(DienstplanQuestion.weekend.parameters()["period"] as? String, "weekend")
+    XCTAssertEqual(DienstplanQuestion.nextNightDuty.parameters(nightDutyTypeId: "NIGHT")["dutyTypeId"] as? String, "NIGHT")
+    XCTAssertEqual(DienstplanQuestion.groupNextNight.parameters()["subject"] as? String, "group")
+  }
+
 }

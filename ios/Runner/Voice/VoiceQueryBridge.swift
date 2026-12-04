@@ -27,21 +27,23 @@ final class VoiceQueryBridge {
     }
 
     private func call(method: String, query: [String: Any]) async throws -> [String: Any] {
-        let engine = FlutterEngine(name: "dienstplan.voice.\(UUID().uuidString)", allowHeadlessExecution: true)
+        let engine = FlutterEngine(name: "dienstplan.voice.\(UUID().uuidString)")
         let operation = Operation()
         return try await withTaskCancellationHandler(operation: {
           try await withCheckedThrowingContinuation { continuation in
             let channel = FlutterMethodChannel(name: "io.scelus.dienstplan/voice/v1", binaryMessenger: engine.binaryMessenger)
             let id = UUID().uuidString
             var finished = false
+            var started = false
+            var handlerInstalled = false
             var timeout: Task<Void, Never>?
             func finish(_ result: Result<[String: Any], Error>) {
                 guard !finished else { return }
                 finished = true
                 timeout?.cancel()
                 operation.cancel = nil
-                channel.setMethodCallHandler(nil)
-                engine.destroyContext()
+                if handlerInstalled { channel.setMethodCallHandler(nil) }
+                if started { engine.destroyContext() }
                 continuation.resume(with: result)
             }
             operation.cancel = { finish(.failure(CancellationError())) }
@@ -51,6 +53,11 @@ final class VoiceQueryBridge {
                 catch { return }
                 finish(.failure(BridgeError.unavailable))
             }
+            guard engine.run(withEntrypoint: "voiceMain", libraryURI: "package:dienstplan/voice_entrypoint.dart") else {
+                finish(.failure(BridgeError.unavailable)); return
+            }
+            started = true
+            GeneratedPluginRegistrant.register(with: engine)
             channel.setMethodCallHandler { call, result in
                 guard call.method == "ready" else { result(FlutterMethodNotImplemented); return }
                 result(nil)
@@ -63,10 +70,8 @@ final class VoiceQueryBridge {
                     } else { finish(.failure(BridgeError.unavailable)) }
                 }
             }
-            guard engine.run(withEntrypoint: "voiceMain", libraryURI: "package:dienstplan/voice_entrypoint.dart") else {
-                finish(.failure(BridgeError.unavailable)); return
-            }
-            GeneratedPluginRegistrant.register(with: engine)
+            handlerInstalled = true
+
           }
         }, onCancel: {
             Task { @MainActor in operation.cancel?() }

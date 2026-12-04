@@ -39,7 +39,7 @@ data class VoiceResponse(
   val searchedThrough: String?,
   /** Number of duty days or free calendar days, depending on the question. */
   val count: Long?,
-  /** True when the end of the free period lies outside the verified horizon. */
+  /** True when the free period end is unknown at the verified horizon; not proof it continues. */
   val continuesBeyondHorizon: Boolean,
 ) {
   companion object {

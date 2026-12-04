@@ -4,10 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import '../l10n/app_localizations_de.dart';
-import '../utils/logger.dart';
-import '../../data/services/database_service.dart';
-import '../../data/daos/settings_dao.dart';
-import '../../data/repositories/settings_repository.dart';
+import '../../data/voice/voice_settings_repository.dart';
+import '../../domain/voice/voice_query_source.dart';
 import '../../data/voice/voice_config_catalog.dart';
 import '../../data/voice/voice_query_source_impl.dart';
 import '../../domain/entities/schedule.dart';
@@ -22,12 +20,11 @@ class VoiceRuntime {
   VoiceRuntime(this.useCase);
   final AnswerVoiceQueryUseCase useCase;
   Future<void> _tail = Future.value();
+  bool _disposed = false;
   static Future<VoiceRuntime> create() async {
     WidgetsFlutterBinding.ensureInitialized();
-    await AppLogger.initialize();
-    final db = DatabaseService();
     final source = VoiceQuerySourceImpl(
-      settings: SettingsRepositoryImpl(SettingsDao(db)),
+      settings: VoiceSettingsRepository(),
       loadConfigs: const VoiceConfigCatalog().load,
       // Generate from the current immutable configuration, avoiding stale UI caches
       // and concurrent writes/invalidation when a voice engine starts first.
@@ -43,6 +40,7 @@ class VoiceRuntime {
   }
 
   Future<Map<String, Object?>> handle(Map<String, Object?> data) {
+    if (_disposed) return Future.error(StateError('Voice runtime is closed'));
     final result = Completer<Map<String, Object?>>();
     _tail = _tail.then((_) async {
       try {
@@ -62,9 +60,13 @@ class VoiceRuntime {
   }
 
   Future<Map<String, Object?>> catalog() async {
-    final own = await useCase.source.resolve(VoiceSubject.self);
+    if (_disposed) throw StateError('Voice runtime is closed');
+    final source = useCase.source is VoiceQuerySnapshotSource
+        ? await (useCase.source as VoiceQuerySnapshotSource).snapshot()
+        : useCase.source;
+    final own = await source.resolve(VoiceSubject.self);
     if (own.isFailure) return {'groups': <Object>[], 'dutyTypes': <Object>[]};
-    final partner = await useCase.source.resolve(VoiceSubject.partner);
+    final partner = await source.resolve(VoiceSubject.partner);
     final configs = [
       own.value.config,
       if (partner.isSuccess) partner.value.config,
@@ -87,6 +89,8 @@ class VoiceRuntime {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
     await _tail;
+    await ScheduleGenerationIsolate.dispose();
   }
 }

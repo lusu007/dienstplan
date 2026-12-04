@@ -83,4 +83,58 @@ void main() {
       expect(answer['spokenText'], contains('B.'));
     },
   );
+  test('explicit group answer names the group rather than the user', () async {
+    final runtime = VoiceRuntime(
+      AnswerVoiceQueryUseCase(
+        fixtures.Source(),
+        fixtures.Clock(DateTime(2026, 12, 4)),
+      ),
+    );
+    final answer = await runtime.handle({
+      'version': 1,
+      'requestId': 'group-hit',
+      'query': {
+        'kind': 'nextDuty',
+        'subject': 'group',
+        'groupId': 'b',
+        'dutyTypeId': 'S',
+      },
+    });
+    expect(answer['spokenText'], contains('Gruppe B'));
+    expect(answer['spokenText'], isNot(contains('Dein nächster')));
+  });
+  test('open free horizon reports only a verified lower bound', () async {
+    final runtime = VoiceRuntime(
+      AnswerVoiceQueryUseCase(
+        fixtures.Source(allFree: true),
+        fixtures.Clock(DateTime(2026, 12, 4)),
+      ),
+    );
+    final answer = await runtime.handle({
+      'version': 1,
+      'requestId': 'open',
+      'query': {'kind': 'freePeriod'},
+    });
+    expect(answer['spokenText'], contains('mindestens 366'));
+    expect(answer['spokenText'], isNot(contains('geht über')));
+    expect(answer['spokenText'], isNot(contains('insgesamt')));
+  });
+  test('disposed runtimes reject late requests and catalogs', () async {
+    final runtime = VoiceRuntime(
+      AnswerVoiceQueryUseCase(
+        fixtures.Source(),
+        fixtures.Clock(DateTime(2026, 12, 4)),
+      ),
+    );
+    await runtime.dispose();
+    expect(
+      runtime.handle({
+        'version': 1,
+        'requestId': 'late',
+        'query': {'kind': 'nextDuty'},
+      }),
+      throwsStateError,
+    );
+    expect(runtime.catalog(), throwsStateError);
+  });
 }

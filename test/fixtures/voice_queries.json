@@ -131,8 +131,8 @@
       "groupId": "b",
       "dutyTypeId": "N"
     },
-    "status": "notFound",
-    "firstDutyDate": null
+    "status": "success",
+    "firstDutyDate": "2026-12-05"
   },
   {
     "name": "tomorrowGroups",

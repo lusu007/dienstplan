@@ -24,10 +24,13 @@ void main() {
     expect(await f.readAsString(), before);
     expect(await dir.list().length, 1);
   });
-  test('broken custom config does not disappear silently', () async {
+  test('broken persisted files do not hide healthy bundled plans', () async {
     final dir = await Directory.systemTemp.createTemp('voice-catalog');
     addTearDown(() => dir.delete(recursive: true));
     await File('${dir.path}/custom.json').writeAsString('{');
-    expect(VoiceConfigCatalog(directory: dir).load(), throwsFormatException);
+    await File('${dir.path}/esd_polizei_bremen.json').writeAsString('');
+    final configs = await VoiceConfigCatalog(directory: dir).load();
+    expect(configs.length, 5);
+    expect(configs.any((c) => c.name == 'Einsatz- und Streifendienst'), isTrue);
   });
 }

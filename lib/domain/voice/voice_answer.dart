@@ -47,6 +47,7 @@ class VoiceAnswer {
     required this.kind,
     this.subject = VoiceSubject.self,
     this.allGroups = false,
+    this.subjectName,
     List<VoiceDuty> todayDuties = const [],
     List<VoiceDuty> duties = const [],
     this.referenceDuty,
@@ -62,6 +63,7 @@ class VoiceAnswer {
   final VoiceQueryKind kind;
   final VoiceSubject subject;
   final bool allGroups;
+  final String? subjectName;
   final List<VoiceDuty> todayDuties, duties;
   final VoiceDuty? referenceDuty;
   final DateTime? periodStart, periodEnd, searchedThrough;
@@ -73,6 +75,7 @@ class VoiceAnswer {
     'kind': kind.name,
     'subject': subject.name,
     'allGroups': allGroups,
+    if (subjectName != null) 'subjectName': subjectName,
     'todayDuties': todayDuties.map((d) => d.toMap()).toList(),
     'duties': duties.map((d) => d.toMap()).toList(),
     if (referenceDuty != null) 'referenceDuty': referenceDuty!.toMap(),

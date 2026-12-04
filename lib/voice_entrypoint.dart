@@ -15,7 +15,12 @@ void voiceMain() {
     if (call.method != 'query') throw MissingPluginException();
     try {
       final data = Map<String, Object?>.from(call.arguments as Map);
-      return await (await runtime).handle(data);
+      final current = await runtime;
+      try {
+        return await current.handle(data);
+      } finally {
+        await current.dispose();
+      }
     } on FormatException {
       throw PlatformException(
         code: 'invalidRequest',

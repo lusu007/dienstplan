@@ -16,7 +16,9 @@ void main() {
     test('accepted question: ${c['name']}', () async {
       final runtime = VoiceRuntime(
         AnswerVoiceQueryUseCase(
-          fixtures.Source(),
+          c['name'] == 'groupNextNight'
+              ? fixtures.ScenarioSource(otherDays: {5: 'N'})
+              : fixtures.Source(),
           fixtures.Clock(DateTime(2026, 12, 4)),
         ),
       );

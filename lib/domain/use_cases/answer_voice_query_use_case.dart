@@ -12,8 +12,11 @@ class AnswerVoiceQueryUseCase {
   final VoiceQuerySource source;
   final VoiceClock clock;
   Future<VoiceAnswer> execute(VoiceQuery query) async {
-    final s = VoiceQuerySession(source, query, clock);
     try {
+      final frozen = source is VoiceQuerySnapshotSource
+          ? await (source as VoiceQuerySnapshotSource).snapshot()
+          : source;
+      final s = VoiceQuerySession(frozen, query, clock);
       if (query.allGroups ||
           [
             VoiceQueryKind.groupsForShift,

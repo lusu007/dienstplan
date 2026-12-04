@@ -14,3 +14,8 @@ abstract interface class VoiceQuerySource {
     DateTime end,
   );
 }
+
+/// Captures settings and configuration once for the complete multi-plan request.
+abstract interface class VoiceQuerySnapshotSource {
+  Future<VoiceQuerySource> snapshot();
+}

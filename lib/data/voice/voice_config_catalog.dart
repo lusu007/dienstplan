@@ -45,7 +45,16 @@ class VoiceConfigCatalog {
       for (final f in files.whereType<File>().where(
         (f) => f.path.endsWith('.json'),
       )) {
-        add(await f.readAsString(), bundled: false);
+        try {
+          add(await f.readAsString(), bundled: false);
+        } on FormatException {
+          // Keep the file intact. A selected custom plan missing from the
+          // resulting catalog is explicitly reported unavailable by the source.
+        } on TypeError {
+          // Invalid stored schema must not hide independent bundled plans.
+        } on FileSystemException {
+          // A disappearing or unreadable snapshot is unavailable, not free.
+        }
       }
     }
     for (final asset in assets) {

@@ -819,8 +819,7 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get voiceOpenRange =>
-      'Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.';
+  String get voiceOpenRange => 'Wann der freie Zeitraum endet, ist offen.';
 
   @override
   String voiceNoMatch(String date) {
@@ -859,4 +858,37 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get voiceFailed =>
       'Die Dienstplanabfrage konnte nicht beantwortet werden.';
+
+  @override
+  String voiceGroupContext(String group) {
+    return 'Gruppe $group:';
+  }
+
+  @override
+  String voiceNextGroup(String date, String duty) {
+    return 'Der nächste Dienst dieser Gruppe ist am $date: $duty.';
+  }
+
+  @override
+  String voiceTodayGroup(String duty) {
+    return 'Heute: $duty.';
+  }
+
+  @override
+  String get voiceTodayGroupFree => 'Diese Gruppe hat heute laut Plan frei.';
+
+  @override
+  String voiceOpenFreeRange(String start, int count, String end) {
+    return 'Laut Plan ab $start mindestens $count freie Kalendertage, bis einschließlich $end bestätigt.';
+  }
+
+  @override
+  String voicePartnerOpenFreeRange(String start, int count, String end) {
+    return 'Dein Partner hat laut Plan ab $start mindestens $count freie Kalendertage, bis einschließlich $end bestätigt.';
+  }
+
+  @override
+  String voiceCommonOpenRange(String start, int count, String end) {
+    return 'Laut Plan ab $start mindestens $count gemeinsame freie Kalendertage, bis einschließlich $end bestätigt.';
+  }
 }

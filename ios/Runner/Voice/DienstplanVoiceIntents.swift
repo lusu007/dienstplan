@@ -3,13 +3,61 @@ import Foundation
 
 @available(iOS 16.0, *)
 enum DienstplanQuestion: String, AppEnum {
-    case nextDuty, dutiesOnDate, groupsForShift, adjacentShift, nextFree, freePeriod, commonFree, dutiesInPeriod, countDuties, groupOverview
+    case nextDuty, nextPartnerDuty, nextNightDuty, nextPartnerNightDuty, groupNextNight, dutiesOnDate, partnerDutiesOnDate, groupsForShift, nightGroupsToday, groupOverview, nextShift, previousShift, nextFree, partnerNextFree, freePeriod, partnerFreePeriod, commonFree, week, partnerWeek, weekend, partnerWeekend, countDuties, partnerCountDuties
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Dienstplan-Frage")
     static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .nextDuty: "Nächster Dienst", .dutiesOnDate: "Dienst an einem Datum", .groupsForShift: "Dienstgruppe einer Schicht",
-        .adjacentShift: "Vorherige oder nächste Schicht", .nextFree: "Nächster freier Tag", .freePeriod: "Wie lange frei",
-        .commonFree: "Gemeinsam frei", .dutiesInPeriod: "Wochen- oder Wochenendplan", .countDuties: "Verbleibende Dienste", .groupOverview: "Dienstgruppen an einem Datum"
+        .nextDuty: "Wann habe ich das nächste Mal Dienst",
+        .nextPartnerDuty: "Wann hat mein Partner das nächste Mal Dienst",
+        .nextNightDuty: "Wann habe ich das nächste Mal Nachtdienst",
+        .nextPartnerNightDuty: "Wann hat mein Partner das nächste Mal Nachtdienst",
+        .groupNextNight: "Wann hat eine Dienstgruppe das nächste Mal Nachtdienst",
+        .dutiesOnDate: "Wie habe ich an einem Datum Dienst",
+        .partnerDutiesOnDate: "Wie hat mein Partner an einem Datum Dienst",
+        .groupsForShift: "Welche Dienstgruppe hatte an einem Datum eine Schicht",
+        .nightGroupsToday: "Wer hat heute Nachtdienst",
+        .groupOverview: "Welche Dienstgruppen haben an einem Datum Dienst",
+        .nextShift: "Welche Dienstgruppe hat nach mir Dienst",
+        .previousShift: "Welche Dienstgruppe hat vor mir Dienst",
+        .nextFree: "Wann habe ich das nächste Mal frei",
+        .partnerNextFree: "Wann hat mein Partner das nächste Mal frei",
+        .freePeriod: "Wie lange habe ich jetzt frei",
+        .partnerFreePeriod: "Wie lange hat mein Partner jetzt frei",
+        .commonFree: "Wann haben wir gemeinsam frei",
+        .week: "Wie arbeite ich diese Woche",
+        .partnerWeek: "Wie arbeitet mein Partner diese Woche",
+        .weekend: "Habe ich am Wochenende Dienst",
+        .partnerWeekend: "Hat mein Partner am Wochenende Dienst",
+        .countDuties: "Wie viele Dienste habe ich diesen Monat noch",
+        .partnerCountDuties: "Wie viele Dienste hat mein Partner diesen Monat noch",
     ]
+
+    // These are invocation presets, not duplicated schedule calculations.
+    func parameters(nightDutyTypeId: String = "N") -> [String: Any] {
+        switch self {
+        case .nextDuty: return ["kind": "nextDuty"]
+        case .nextPartnerDuty: return ["kind": "nextDuty", "subject": "partner"]
+        case .nextNightDuty: return ["kind": "nextDuty", "dutyTypeId": nightDutyTypeId]
+        case .nextPartnerNightDuty: return ["kind": "nextDuty", "subject": "partner", "dutyTypeId": nightDutyTypeId]
+        case .groupNextNight: return ["kind": "nextDuty", "subject": "group", "dutyTypeId": nightDutyTypeId]
+        case .dutiesOnDate: return ["kind": "dutiesOnDate"]
+        case .partnerDutiesOnDate: return ["kind": "dutiesOnDate", "subject": "partner"]
+        case .groupsForShift, .nightGroupsToday: return ["kind": "groupsForShift"]
+        case .groupOverview: return ["kind": "dutiesOnDate", "subject": "self", "allGroups": true]
+        case .nextShift: return ["kind": "adjacentShift", "direction": "next"]
+        case .previousShift: return ["kind": "adjacentShift", "direction": "previous"]
+        case .nextFree: return ["kind": "nextFree"]
+        case .partnerNextFree: return ["kind": "nextFree", "subject": "partner"]
+        case .freePeriod: return ["kind": "freePeriod"]
+        case .partnerFreePeriod: return ["kind": "freePeriod", "subject": "partner"]
+        case .commonFree: return ["kind": "commonFree", "subject": "self"]
+        case .week: return ["kind": "dutiesInPeriod", "period": "week"]
+        case .partnerWeek: return ["kind": "dutiesInPeriod", "subject": "partner", "period": "week"]
+        case .weekend: return ["kind": "dutiesInPeriod", "period": "weekend"]
+        case .partnerWeekend: return ["kind": "dutiesInPeriod", "subject": "partner", "period": "weekend"]
+        case .countDuties: return ["kind": "countDuties", "period": "remainingMonth"]
+        case .partnerCountDuties: return ["kind": "countDuties", "subject": "partner", "period": "remainingMonth"]
+        }
+    }
 }
 @available(iOS 16.0, *)
 enum DienstplanSubject: String, AppEnum {
@@ -89,34 +137,41 @@ struct AskDienstplanIntent: AppIntent {
     @Parameter(title: "Datum", kind: .date) var date: Date?
     @Parameter(title: "Diensttyp") var dutyType: DienstplanDutyType?
     @Parameter(title: "Dienstgruppe") var group: DienstplanGroup?
-    @Parameter(title: "Zeitraum", default: .week) var period: DienstplanPeriod
-    @Parameter(title: "Schichtfolge", default: .next) var direction: DienstplanDirection
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        var query: [String: Any] = ["kind": question == .groupOverview ? "dutiesOnDate" : question.rawValue,
-                                    "subject": subject == .myself ? "self" : subject.rawValue]
-        if subject == .group {
+        let nightQuestions: [DienstplanQuestion] = [.nextNightDuty, .nextPartnerNightDuty, .groupNextNight, .nightGroupsToday]
+        var nightType: DienstplanDutyType?
+        if nightQuestions.contains(question) {
+            if let dutyType { nightType = dutyType }
+            else {
+                let matches = try await DienstplanDutyTypeQuery().entities(matching: "Nachtdienst")
+                if matches.count == 1 { nightType = matches[0] }
+                else { nightType = try await $dutyType.requestValue("Welcher Diensttyp ist der Nachtdienst in deinem Plan?") }
+            }
+        }
+        var query = question.parameters(nightDutyTypeId: nightType?.id ?? "N")
+        if query["subject"] == nil { query["subject"] = subject == .myself ? "self" : subject.rawValue }
+        if query["subject"] as? String == "group" {
             let selected: DienstplanGroup
             if let group { selected = group } else { selected = try await $group.requestValue("Welche Dienstgruppe meinst du?") }
             query["groupId"] = selected.id
         }
-        switch question {
-        case .dutiesOnDate, .groupsForShift, .groupOverview:
+        let kind = query["kind"] as? String
+        if kind == "dutiesOnDate" || kind == "groupsForShift" {
             let selected: Date
-            if let date { selected = date } else { selected = try await $date.requestValue("Für welches vollständige Datum?") }
+            if question == .nightGroupsToday { selected = Date() }
+            else if let date { selected = date }
+            else { selected = try await $date.requestValue("Für welches vollständige Datum?") }
             query["date"] = Self.calendarDate(selected)
-            if question == .groupOverview { query["allGroups"] = true; query["subject"] = "self"; query.removeValue(forKey: "groupId") }
-            if question == .groupsForShift {
-                let selectedType: DienstplanDutyType
-                if let dutyType { selectedType = dutyType } else { selectedType = try await $dutyType.requestValue("Welchen Diensttyp meinst du?") }
-                query["dutyTypeId"] = selectedType.id
-            }
-        case .nextDuty: if let dutyType { query["dutyTypeId"] = dutyType.id }
-        case .adjacentShift: query["direction"] = direction.rawValue
-        case .dutiesInPeriod: query["period"] = period.rawValue
-        case .countDuties: query["period"] = "remainingMonth"
-        case .commonFree: query["subject"] = "self"; query.removeValue(forKey: "groupId")
-        case .nextFree, .freePeriod: break
+        }
+        if kind == "groupsForShift" {
+            let selected: DienstplanDutyType
+            if let nightType { selected = nightType }
+            else if let dutyType { selected = dutyType }
+            else { selected = try await $dutyType.requestValue("Welchen Diensttyp meinst du?") }
+            query["dutyTypeId"] = selected.id
+        } else if kind == "nextDuty", query["dutyTypeId"] == nil, let dutyType {
+            query["dutyTypeId"] = dutyType.id
         }
         let response = try await VoiceQueryBridge.shared.execute(query: query)
         guard let text = response["spokenText"] as? String else { throw VoiceQueryBridge.BridgeError.unavailable }

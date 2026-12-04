@@ -339,6 +339,34 @@ void main() {
     expect(a.todayDuties.single.dutyTypeId, 'N');
     expect(a.duties.single.date, DateTime(2026, 12, 6));
   });
+  test(
+    'legacy metadata is unnecessary for explicit date and type lookups',
+    () async {
+      final source = LegacySource();
+      final day = await ask(
+        VoiceQuery(
+          kind: VoiceQueryKind.dutiesOnDate,
+          date: DateTime(2026, 12, 4),
+        ),
+        source: source,
+      );
+      expect(day.status, VoiceStatus.success);
+      final groups = await ask(
+        VoiceQuery(
+          kind: VoiceQueryKind.groupsForShift,
+          date: DateTime(2026, 12, 4),
+          dutyTypeId: 'S',
+        ),
+        source: source,
+      );
+      expect(groups.duties.single.groupId, 'b');
+      final free = await ask(
+        const VoiceQuery(kind: VoiceQueryKind.nextFree),
+        source: source,
+      );
+      expect(free.status, VoiceStatus.incompleteData);
+    },
+  );
 }
 
 class UtcSource extends Source {
@@ -407,6 +435,23 @@ class ScenarioSource extends Source {
           isAllDay: c.config.dutyTypes[id]!.isAllDay,
         );
       }).toList(),
+    );
+  }
+}
+
+class LegacySource extends Source {
+  @override
+  Future<Result<VoiceQueryContext>> resolve(
+    VoiceSubject subject, {
+    String? groupId,
+  }) async {
+    final c = (await super.resolve(subject, groupId: groupId)).value;
+    return Result.success(
+      VoiceQueryContext(
+        config: c.config.copyWith(voiceMetadata: null),
+        selectedGroupId: c.selectedGroupId,
+        localeTag: c.localeTag,
+      ),
     );
   }
 }

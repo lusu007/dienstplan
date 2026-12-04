@@ -11,6 +11,17 @@ class VoiceQuerySession {
   final VoiceQuerySource source;
   final VoiceQuery query;
   final DateTime today;
+  String? _subjectName;
+  bool get _needsClassification =>
+      query.allGroups ||
+      [
+        VoiceQueryKind.nextDuty,
+        VoiceQueryKind.nextFree,
+        VoiceQueryKind.freePeriod,
+        VoiceQueryKind.commonFree,
+        VoiceQueryKind.countDuties,
+        VoiceQueryKind.adjacentShift,
+      ].contains(query.kind);
   Future<VoiceQueryContext> resolve([VoiceSubject? subject]) async {
     final r = await source.resolve(
       subject ?? query.subject,
@@ -24,7 +35,7 @@ class VoiceQuerySession {
       );
     }
     final c = r.value;
-    if (c.config.voiceMetadata == null) {
+    if (_needsClassification && c.config.voiceMetadata == null) {
       throw const VoiceQueryException(
         VoiceStatus.incompleteData,
         'missingClassification',
@@ -36,6 +47,11 @@ class VoiceQuerySession {
         VoiceStatus.needsClarification,
         'unknownDutyType',
       );
+    }
+    if (query.subject == VoiceSubject.group) {
+      _subjectName = c.config.dutyGroups
+          .firstWhere((g) => g.id == c.selectedGroupId)
+          .name;
     }
     return c;
   }
@@ -80,8 +96,10 @@ class VoiceQuerySession {
         final matches = byKey['${voiceDate(d)}|${g.id}'];
         if (matches == null ||
             matches.length != 1 ||
-            c.config.voiceMetadata!.dayKinds[matches.single.dutyTypeId] ==
-                null) {
+            !c.config.dutyTypes.containsKey(matches.single.dutyTypeId) ||
+            (_needsClassification &&
+                c.config.voiceMetadata!.dayKinds[matches.single.dutyTypeId] ==
+                    null)) {
           throw const VoiceQueryException(
             VoiceStatus.incompleteData,
             'incompleteCoverage',
@@ -116,6 +134,7 @@ class VoiceQuerySession {
     status: status,
     kind: query.kind,
     subject: query.subject,
+    subjectName: _subjectName,
     allGroups: query.allGroups,
     duties: duties(rows),
     todayDuties: duties(todayRows),

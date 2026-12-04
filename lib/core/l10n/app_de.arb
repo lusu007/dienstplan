@@ -1000,7 +1000,7 @@
       }
     }
   },
-  "voiceOpenRange": "Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.",
+  "voiceOpenRange": "Wann der freie Zeitraum endet, ist offen.",
   "voiceNoMatch": "Bis zum {date} wurde kein passender Eintrag gefunden.",
   "@voiceNoMatch": {
     "placeholders": {
@@ -1026,5 +1026,75 @@
   "voiceClarify": "Bitte gib ein eindeutiges Datum, eine bekannte Dienstgruppe oder einen bekannten Diensttyp an.",
   "voiceIncomplete": "Die Dienstplandaten sind für diese Frage nicht vollständig verfügbar.",
   "voiceUnsupported": "Für diesen Dienst ist keine eindeutige Schichtfolge hinterlegt.",
-  "voiceFailed": "Die Dienstplanabfrage konnte nicht beantwortet werden."
+  "voiceFailed": "Die Dienstplanabfrage konnte nicht beantwortet werden.",
+  "voiceGroupContext": "Gruppe {group}:",
+  "@voiceGroupContext": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNextGroup": "Der nächste Dienst dieser Gruppe ist am {date}: {duty}.",
+  "@voiceNextGroup": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayGroup": "Heute: {duty}.",
+  "@voiceTodayGroup": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayGroupFree": "Diese Gruppe hat heute laut Plan frei.",
+  "voiceOpenFreeRange": "Laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "@voiceOpenFreeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePartnerOpenFreeRange": "Dein Partner hat laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "@voicePartnerOpenFreeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCommonOpenRange": "Laut Plan ab {start} mindestens {count} gemeinsame freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "@voiceCommonOpenRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  }
 }

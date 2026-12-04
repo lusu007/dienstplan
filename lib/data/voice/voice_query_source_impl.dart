@@ -1,3 +1,4 @@
+import '../../domain/entities/settings.dart';
 import '../../domain/entities/duty_schedule_config.dart';
 import '../../domain/entities/schedule.dart';
 import '../../domain/failures/result.dart';
@@ -7,13 +8,18 @@ import '../../domain/voice/voice_answer.dart';
 import '../../domain/voice/voice_query_context.dart';
 import '../../domain/voice/voice_query_source.dart';
 
-class VoiceQuerySourceImpl implements VoiceQuerySource {
+class VoiceQuerySourceImpl
+    implements VoiceQuerySource, VoiceQuerySnapshotSource {
   const VoiceQuerySourceImpl({
     required this.settings,
     required this.loadConfigs,
     required this.readRange,
     required this.generate,
+    this.settingsSnapshot,
+    this.configSnapshot,
   });
+  final Result<Settings?>? settingsSnapshot;
+  final List<DutyScheduleConfig>? configSnapshot;
   final SettingsRepository settings;
   final Future<List<DutyScheduleConfig>> Function() loadConfigs;
   final Future<Result<List<Schedule>>> Function(
@@ -25,14 +31,30 @@ class VoiceQuerySourceImpl implements VoiceQuerySource {
   final Future<List<Schedule>> Function(DutyScheduleConfig, DateTime, DateTime)
   generate;
   @override
+  Future<VoiceQuerySource> snapshot() async {
+    final selected = await settings.getSettings();
+    final configs = selected.isSuccess && selected.valueIfSuccess != null
+        ? List<DutyScheduleConfig>.unmodifiable(await loadConfigs())
+        : <DutyScheduleConfig>[];
+    return VoiceQuerySourceImpl(
+      settings: settings,
+      loadConfigs: loadConfigs,
+      readRange: readRange,
+      generate: generate,
+      settingsSnapshot: selected,
+      configSnapshot: configs,
+    );
+  }
+
+  @override
   Future<Result<VoiceQueryContext>> resolve(
     VoiceSubject subject, {
     String? groupId,
   }) async {
     Result<VoiceQueryContext> fail(VoiceStatus s, String reason) =>
         Result.createFailure(VoiceQueryFailure(s, reason));
-    final result = await settings.getSettings();
-    if (result.isFailure) return fail(VoiceStatus.failed, 'settingsReadFailed');
+    final result = settingsSnapshot ?? await settings.getSettings();
+    if (result.isFailure) return Result.createFailure(result.failure);
     final s = result.valueIfSuccess;
     if (s == null || s.activeConfigName == null || s.myDutyGroup == null) {
       return fail(VoiceStatus.needsSetup, 'setupRequired');
@@ -43,7 +65,7 @@ class VoiceQuerySourceImpl implements VoiceQuerySource {
       return fail(VoiceStatus.needsPartner, 'partnerRequired');
     }
     final name = partner ? s.partnerConfigName : s.activeConfigName;
-    final configs = await loadConfigs();
+    final configs = configSnapshot ?? await loadConfigs();
     final matches = configs.where((c) => c.name == name).toList();
     if (matches.length != 1) {
       return fail(VoiceStatus.incompleteData, 'configMissing');

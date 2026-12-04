@@ -1,3 +1,4 @@
+import 'package:dienstplan/domain/use_cases/answer_voice_query_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dienstplan/data/voice/voice_query_source_impl.dart';
 import 'package:dienstplan/domain/entities/settings.dart';
@@ -78,4 +79,37 @@ void main() {
       expect(result.value.length, 2);
     },
   );
+  test('common free uses a single settings and config snapshot', () async {
+    final repository = SettingsRepo();
+    var loads = 0;
+    final source = VoiceQuerySourceImpl(
+      settings: repository,
+      loadConfigs: () async {
+        loads++;
+        return [fixtures.config('own'), fixtures.config('partner')];
+      },
+      readRange: (c, a, b) async => Result.success(<Schedule>[]),
+      generate: (c, a, b) async {
+        if (c.name == 'own') {
+          repository.value = const Settings(
+            activeConfigName: 'own',
+            myDutyGroup: 'A',
+            partnerConfigName: 'missing',
+            partnerDutyGroup: 'A',
+          );
+        }
+        return (await fixtures.Source().readCompleteRange(
+          VoiceQueryContext(config: c, selectedGroupId: 'a', localeTag: 'de'),
+          a,
+          b,
+        )).value;
+      },
+    );
+    final answer = await AnswerVoiceQueryUseCase(
+      source,
+      fixtures.Clock(DateTime(2026, 12, 4)),
+    ).execute(const VoiceQuery(kind: VoiceQueryKind.commonFree));
+    expect(answer.status, VoiceStatus.success);
+    expect(loads, 1);
+  });
 }

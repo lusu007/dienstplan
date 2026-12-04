@@ -1500,7 +1500,7 @@ abstract class AppLocalizations {
   /// No description provided for @voiceOpenRange.
   ///
   /// In de, this message translates to:
-  /// **'Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.'**
+  /// **'Wann der freie Zeitraum endet, ist offen.'**
   String get voiceOpenRange;
 
   /// No description provided for @voiceNoMatch.
@@ -1556,6 +1556,48 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Die Dienstplanabfrage konnte nicht beantwortet werden.'**
   String get voiceFailed;
+
+  /// No description provided for @voiceGroupContext.
+  ///
+  /// In de, this message translates to:
+  /// **'Gruppe {group}:'**
+  String voiceGroupContext(String group);
+
+  /// No description provided for @voiceNextGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'Der nächste Dienst dieser Gruppe ist am {date}: {duty}.'**
+  String voiceNextGroup(String date, String duty);
+
+  /// No description provided for @voiceTodayGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute: {duty}.'**
+  String voiceTodayGroup(String duty);
+
+  /// No description provided for @voiceTodayGroupFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Gruppe hat heute laut Plan frei.'**
+  String get voiceTodayGroupFree;
+
+  /// No description provided for @voiceOpenFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.'**
+  String voiceOpenFreeRange(String start, int count, String end);
+
+  /// No description provided for @voicePartnerOpenFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.'**
+  String voicePartnerOpenFreeRange(String start, int count, String end);
+
+  /// No description provided for @voiceCommonOpenRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Laut Plan ab {start} mindestens {count} gemeinsame freie Kalendertage, bis einschließlich {end} bestätigt.'**
+  String voiceCommonOpenRange(String start, int count, String end);
 }
 
 class _AppLocalizationsDelegate
