@@ -242,6 +242,103 @@ void main() {
     expect(a.todayDuties.single.dutyTypeId, 'F');
     expect(a.duties.single.date, DateTime(2026, 12, 6));
   });
+  test('two shift cycle wraps from late to early on the next day', () async {
+    final a = await ask(
+      const VoiceQuery(
+        kind: VoiceQueryKind.adjacentShift,
+        direction: ShiftDirection.next,
+      ),
+      source: ScenarioSource(
+        ownDays: {4: 'S'},
+        otherDays: {5: 'F'},
+        cycle: ['F', 'S'],
+      ),
+    );
+    expect(a.periodStart, DateTime(2026, 12, 5));
+    expect(a.duties.single.groupId, 'b');
+  });
+  test('night successor wraps to early on the next day', () async {
+    final a = await ask(
+      const VoiceQuery(
+        kind: VoiceQueryKind.adjacentShift,
+        direction: ShiftDirection.next,
+      ),
+      source: ScenarioSource(ownDays: {4: 'N'}, otherDays: {5: 'F'}),
+    );
+    expect(a.periodStart, DateTime(2026, 12, 5));
+    expect(a.duties.single.dutyTypeId, 'F');
+  });
+  test('special duty and unknown cycles never invent a successor', () async {
+    for (final source in [
+      ScenarioSource(ownDays: {4: 'A'}),
+      ScenarioSource(cycle: []),
+    ]) {
+      final a = await ask(
+        const VoiceQuery(
+          kind: VoiceQueryKind.adjacentShift,
+          direction: ShiftDirection.next,
+        ),
+        source: source,
+      );
+      expect(a.status, VoiceStatus.unsupportedSequence);
+    }
+  });
+  test(
+    'all matching groups are returned and training counts as duty',
+    () async {
+      final a = await ask(
+        VoiceQuery(
+          kind: VoiceQueryKind.groupsForShift,
+          date: DateTime(2026, 12, 4),
+          dutyTypeId: 'S',
+        ),
+        source: ScenarioSource(ownDays: {4: 'S'}),
+      );
+      expect(a.duties.map((d) => d.groupId), ['a', 'b']);
+      final b = await ask(
+        const VoiceQuery(
+          kind: VoiceQueryKind.countDuties,
+          period: VoicePeriod.remainingMonth,
+        ),
+        source: ScenarioSource(ownDays: {5: 'A'}),
+      );
+      expect(b.count, 2);
+    },
+  );
+  test('free periods cross DST and leap days by calendar date', () async {
+    final dst = await ask(
+      const VoiceQuery(kind: VoiceQueryKind.freePeriod),
+      today: DateTime(2027, 3, 27),
+    );
+    expect(dst.count, 8);
+    expect(dst.duties.single.date, DateTime(2027, 4, 4));
+    final leap = await ask(
+      const VoiceQuery(kind: VoiceQueryKind.freePeriod),
+      today: DateTime(2028, 2, 28),
+    );
+    expect(leap.count, 5);
+    expect(leap.duties.single.date, DateTime(2028, 3, 4));
+  });
+  test('Sunday weekend includes Saturday and Sunday', () async {
+    final a = await ask(
+      const VoiceQuery(
+        kind: VoiceQueryKind.dutiesInPeriod,
+        period: VoicePeriod.weekend,
+      ),
+      today: DateTime(2026, 12, 6),
+    );
+    expect(a.periodStart, DateTime(2026, 12, 5));
+    expect(a.periodEnd, DateTime(2026, 12, 6));
+    expect(a.duties.length, 2);
+  });
+  test('night filter excludes a matching duty today', () async {
+    final a = await ask(
+      const VoiceQuery(kind: VoiceQueryKind.nextDuty, dutyTypeId: 'N'),
+      source: ScenarioSource(ownDays: {4: 'N'}),
+    );
+    expect(a.todayDuties.single.dutyTypeId, 'N');
+    expect(a.duties.single.date, DateTime(2026, 12, 6));
+  });
 }
 
 class UtcSource extends Source {
@@ -260,6 +357,56 @@ class UtcSource extends Source {
             ),
           )
           .toList(),
+    );
+  }
+}
+
+class ScenarioSource extends Source {
+  ScenarioSource({
+    this.ownDays = const {},
+    this.otherDays = const {},
+    this.cycle = const ['F', 'S', 'N'],
+  });
+  final Map<int, String> ownDays, otherDays;
+  final List<String> cycle;
+  @override
+  Future<Result<VoiceQueryContext>> resolve(
+    VoiceSubject subject, {
+    String? groupId,
+  }) async {
+    final c = (await super.resolve(subject, groupId: groupId)).value;
+    return Result.success(
+      VoiceQueryContext(
+        config: c.config.copyWith(
+          voiceMetadata: VoiceScheduleMetadata(
+            dayKinds: c.config.voiceMetadata!.dayKinds,
+            shiftCycle: cycle,
+          ),
+        ),
+        selectedGroupId: c.selectedGroupId,
+        localeTag: c.localeTag,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<Schedule>>> readCompleteRange(
+    VoiceQueryContext c,
+    DateTime start,
+    DateTime end,
+  ) async {
+    final result = await super.readCompleteRange(c, start, end);
+    return Result.success(
+      result.value.map((s) {
+        final id =
+            (s.dutyGroupId == 'a' ? ownDays : otherDays)[s.date.day] ??
+            s.dutyTypeId;
+        return s.copyWith(
+          dutyTypeId: id,
+          service: c.config.dutyTypes[id]!.label,
+          isAllDay: c.config.dutyTypes[id]!.isAllDay,
+        );
+      }).toList(),
     );
   }
 }
