@@ -1,3 +1,7 @@
+plugins {
+    id("com.diffplug.spotless") version "8.12.0"
+}
+
 allprojects {
     repositories {
         // Flutter engine artifacts come from the repository added by the Flutter SDK.
@@ -41,6 +45,13 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-tasks.register<Delete>("clean") {
+tasks.named<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
+}
+
+spotless {
+    kotlin {
+        target("app/src/**/voice/*.kt")
+        ktfmt("0.64").googleStyle()
+    }
 }
