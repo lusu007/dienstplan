@@ -1406,6 +1406,156 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Verwerfen'**
   String get discardChanges;
+
+  /// No description provided for @voicePlanPrefix.
+  ///
+  /// In de, this message translates to:
+  /// **'Laut hinterlegtem Gruppenplan:'**
+  String get voicePlanPrefix;
+
+  /// No description provided for @voiceNextOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein nächster Dienst ist am {date}: {duty}.'**
+  String voiceNextOwn(String date, String duty);
+
+  /// No description provided for @voiceNextPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Der nächste Dienst deines Partners ist am {date}: {duty}.'**
+  String voiceNextPartner(String date, String duty);
+
+  /// No description provided for @voiceTodayOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hast du {duty}.'**
+  String voiceTodayOwn(String duty);
+
+  /// No description provided for @voiceTodayPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hat dein Partner {duty}.'**
+  String voiceTodayPartner(String duty);
+
+  /// No description provided for @voiceTodayFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hast du laut Plan frei.'**
+  String get voiceTodayFree;
+
+  /// No description provided for @voiceTodayPartnerFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hat dein Partner laut Plan frei.'**
+  String get voiceTodayPartnerFree;
+
+  /// No description provided for @voiceTodayCommonFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute habt ihr laut Plan gemeinsam frei.'**
+  String get voiceTodayCommonFree;
+
+  /// No description provided for @voiceDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{date}: {duty}.'**
+  String voiceDutyLine(String date, String duty);
+
+  /// No description provided for @voiceGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{date}, {duty}: {groups}.'**
+  String voiceGroupLine(String date, String duty, String groups);
+
+  /// No description provided for @voiceCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Ab morgen sind bis zum {date} noch {count} Dienste eingetragen.'**
+  String voiceCount(String date, int count);
+
+  /// No description provided for @voicePartnerCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Für deinen Partner sind ab morgen bis zum {date} noch {count} Dienste eingetragen.'**
+  String voicePartnerCount(String date, int count);
+
+  /// No description provided for @voiceFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.'**
+  String voiceFreeRange(String start, String end, int count);
+
+  /// No description provided for @voicePartnerFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.'**
+  String voicePartnerFreeRange(String start, String end, int count);
+
+  /// No description provided for @voiceCommonRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Laut Plan gemeinsam frei: {start} bis {end}, insgesamt {count} Kalendertage.'**
+  String voiceCommonRange(String start, String end, int count);
+
+  /// No description provided for @voiceOpenRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.'**
+  String get voiceOpenRange;
+
+  /// No description provided for @voiceNoMatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis zum {date} wurde kein passender Eintrag gefunden.'**
+  String voiceNoMatch(String date);
+
+  /// No description provided for @voiceNoGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diese Schicht ist keine Dienstgruppe eingetragen.'**
+  String get voiceNoGroup;
+
+  /// No description provided for @voiceReference.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezugsdienst: {date}, {duty}.'**
+  String voiceReference(String date, String duty);
+
+  /// No description provided for @voiceNeedsSetup.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte richte zuerst deinen Dienstplan in der App ein.'**
+  String get voiceNeedsSetup;
+
+  /// No description provided for @voiceNeedsPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.'**
+  String get voiceNeedsPartner;
+
+  /// No description provided for @voiceClarify.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte gib ein eindeutiges Datum, eine bekannte Dienstgruppe oder einen bekannten Diensttyp an.'**
+  String get voiceClarify;
+
+  /// No description provided for @voiceIncomplete.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Dienstplandaten sind für diese Frage nicht vollständig verfügbar.'**
+  String get voiceIncomplete;
+
+  /// No description provided for @voiceUnsupported.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diesen Dienst ist keine eindeutige Schichtfolge hinterlegt.'**
+  String get voiceUnsupported;
+
+  /// No description provided for @voiceFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Die Dienstplanabfrage konnte nicht beantwortet werden.'**
+  String get voiceFailed;
 }
 
 class _AppLocalizationsDelegate

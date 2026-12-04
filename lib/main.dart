@@ -1,3 +1,5 @@
+export 'voice_entrypoint.dart' show voiceMain;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as liquid;
 import 'package:package_info_plus/package_info_plus.dart';

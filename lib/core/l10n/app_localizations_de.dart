@@ -750,4 +750,113 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discardChanges => 'Verwerfen';
+
+  @override
+  String get voicePlanPrefix => 'Laut hinterlegtem Gruppenplan:';
+
+  @override
+  String voiceNextOwn(String date, String duty) {
+    return 'Dein nächster Dienst ist am $date: $duty.';
+  }
+
+  @override
+  String voiceNextPartner(String date, String duty) {
+    return 'Der nächste Dienst deines Partners ist am $date: $duty.';
+  }
+
+  @override
+  String voiceTodayOwn(String duty) {
+    return 'Heute hast du $duty.';
+  }
+
+  @override
+  String voiceTodayPartner(String duty) {
+    return 'Heute hat dein Partner $duty.';
+  }
+
+  @override
+  String get voiceTodayFree => 'Heute hast du laut Plan frei.';
+
+  @override
+  String get voiceTodayPartnerFree => 'Heute hat dein Partner laut Plan frei.';
+
+  @override
+  String get voiceTodayCommonFree => 'Heute habt ihr laut Plan gemeinsam frei.';
+
+  @override
+  String voiceDutyLine(String date, String duty) {
+    return '$date: $duty.';
+  }
+
+  @override
+  String voiceGroupLine(String date, String duty, String groups) {
+    return '$date, $duty: $groups.';
+  }
+
+  @override
+  String voiceCount(String date, int count) {
+    return 'Ab morgen sind bis zum $date noch $count Dienste eingetragen.';
+  }
+
+  @override
+  String voicePartnerCount(String date, int count) {
+    return 'Für deinen Partner sind ab morgen bis zum $date noch $count Dienste eingetragen.';
+  }
+
+  @override
+  String voiceFreeRange(String start, String end, int count) {
+    return 'Laut Plan frei: $start bis $end, insgesamt $count Kalendertage.';
+  }
+
+  @override
+  String voicePartnerFreeRange(String start, String end, int count) {
+    return 'Dein Partner hat laut Plan frei: $start bis $end, insgesamt $count Kalendertage.';
+  }
+
+  @override
+  String voiceCommonRange(String start, String end, int count) {
+    return 'Laut Plan gemeinsam frei: $start bis $end, insgesamt $count Kalendertage.';
+  }
+
+  @override
+  String get voiceOpenRange =>
+      'Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.';
+
+  @override
+  String voiceNoMatch(String date) {
+    return 'Bis zum $date wurde kein passender Eintrag gefunden.';
+  }
+
+  @override
+  String get voiceNoGroup =>
+      'Für diese Schicht ist keine Dienstgruppe eingetragen.';
+
+  @override
+  String voiceReference(String date, String duty) {
+    return 'Bezugsdienst: $date, $duty.';
+  }
+
+  @override
+  String get voiceNeedsSetup =>
+      'Bitte richte zuerst deinen Dienstplan in der App ein.';
+
+  @override
+  String get voiceNeedsPartner =>
+      'Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.';
+
+  @override
+  String get voiceClarify =>
+      'Bitte gib ein eindeutiges Datum, eine bekannte Dienstgruppe oder einen bekannten Diensttyp an.';
+
+  @override
+  String get voiceIncomplete =>
+      'Die Dienstplandaten sind für diese Frage nicht vollständig verfügbar.';
+
+  @override
+  String get voiceUnsupported =>
+      'Für diesen Dienst ist keine eindeutige Schichtfolge hinterlegt.';
+
+  @override
+  String get voiceFailed =>
+      'Die Dienstplanabfrage konnte nicht beantwortet werden.';
 }

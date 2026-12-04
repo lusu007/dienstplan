@@ -820,9 +820,24 @@
   "releaseNotesNew": "Neu",
   "releaseNotesImproved": "Verbessert",
   "releaseVersionRange": "Versionen {oldest}–{latest}",
-  "@releaseVersionRange": {"placeholders": {"oldest": {"type": "String"}, "latest": {"type": "String"}}},
+  "@releaseVersionRange": {
+    "placeholders": {
+      "oldest": {
+        "type": "String"
+      },
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
   "releaseVersion": "Version {version}",
-  "@releaseVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@releaseVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "whatsNewGotIt": "Alles klar",
   "@whatsNewGotIt": {
     "description": "Primary button to dismiss the what's new dialog"
@@ -853,5 +868,163 @@
   "discardChangesTitle": "Änderungen verwerfen?",
   "discardChangesMessage": "Deine ungespeicherten Änderungen gehen dabei verloren.",
   "keepEditing": "Weiter bearbeiten",
-  "discardChanges": "Verwerfen"
+  "discardChanges": "Verwerfen",
+  "voicePlanPrefix": "Laut hinterlegtem Gruppenplan:",
+  "voiceNextOwn": "Dein nächster Dienst ist am {date}: {duty}.",
+  "@voiceNextOwn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNextPartner": "Der nächste Dienst deines Partners ist am {date}: {duty}.",
+  "@voiceNextPartner": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayOwn": "Heute hast du {duty}.",
+  "@voiceTodayOwn": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayPartner": "Heute hat dein Partner {duty}.",
+  "@voiceTodayPartner": {
+    "placeholders": {
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTodayFree": "Heute hast du laut Plan frei.",
+  "voiceTodayPartnerFree": "Heute hat dein Partner laut Plan frei.",
+  "voiceTodayCommonFree": "Heute habt ihr laut Plan gemeinsam frei.",
+  "voiceDutyLine": "{date}: {duty}.",
+  "@voiceDutyLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceGroupLine": "{date}, {duty}: {groups}.",
+  "@voiceGroupLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      },
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCount": "Ab morgen sind bis zum {date} noch {count} Dienste eingetragen.",
+  "@voiceCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voicePartnerCount": "Für deinen Partner sind ab morgen bis zum {date} noch {count} Dienste eingetragen.",
+  "@voicePartnerCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceFreeRange": "Laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "@voiceFreeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voicePartnerFreeRange": "Dein Partner hat laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "@voicePartnerFreeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceCommonRange": "Laut Plan gemeinsam frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "@voiceCommonRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceOpenRange": "Der freie Zeitraum geht über den geprüften Zeitraum hinaus. Sein Ende ist noch offen.",
+  "voiceNoMatch": "Bis zum {date} wurde kein passender Eintrag gefunden.",
+  "@voiceNoMatch": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNoGroup": "Für diese Schicht ist keine Dienstgruppe eingetragen.",
+  "voiceReference": "Bezugsdienst: {date}, {duty}.",
+  "@voiceReference": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNeedsSetup": "Bitte richte zuerst deinen Dienstplan in der App ein.",
+  "voiceNeedsPartner": "Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.",
+  "voiceClarify": "Bitte gib ein eindeutiges Datum, eine bekannte Dienstgruppe oder einen bekannten Diensttyp an.",
+  "voiceIncomplete": "Die Dienstplandaten sind für diese Frage nicht vollständig verfügbar.",
+  "voiceUnsupported": "Für diesen Dienst ist keine eindeutige Schichtfolge hinterlegt.",
+  "voiceFailed": "Die Dienstplanabfrage konnte nicht beantwortet werden."
 }
