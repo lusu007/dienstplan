@@ -162,7 +162,7 @@ jobs:
       - name: 📝 Generate ExportOptions.plist
         run: |
           echo '{
-            "method": "app-store",
+            "method": "app-store-connect",
             "teamID": "${{ secrets.APPLE_TEAM_ID }}",
             "signingStyle": "manual",
             "provisioningProfiles": {
