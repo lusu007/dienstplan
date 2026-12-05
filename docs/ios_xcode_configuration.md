@@ -1,176 +1,71 @@
-# iOS Xcode Configuration for Flutter Built-in Signing
+# iOS development and signing
 
-## Overview
+## Toolchain
 
-This guide explains how to configure your Xcode project to work optimally with Flutter's built-in signing while using manual certificates and provisioning profiles in your GitHub Actions workflow.
+Use Flutter **3.50.1** with Dart **3.14.0**. iOS development requires macOS and Xcode; CI uses **Xcode 27.2** and the iPhoneOS SDK 27 or newer. The deployment target is **iOS 15.0**.
 
-## Current Configuration
+The project uses Swift Package Manager for Flutter plugins and the UIScene lifecycle. Open `ios/Runner.xcworkspace` in Xcode and select the shared **Runner** scheme.
 
-Your Xcode project is currently configured with:
-- `CODE_SIGN_STYLE = Automatic` (for both Debug and Release)
-- `CODE_SIGN_IDENTITY[sdk=iphoneos*] = "iPhone Developer"`
+## Build configurations
 
-## Recommended Configuration
+There are no iOS flavors. The Runner scheme uses these configurations:
 
-For better control and compatibility with your GitHub Actions workflow, we recommend switching to manual signing.
+| Xcode action         | Configuration | Flutter command               |
+| -------------------- | ------------- | ----------------------------- |
+| Run / Test / Analyze | Debug         | `flutter run`                 |
+| Profile              | Profile       | `flutter run --profile`       |
+| Archive              | Release       | `flutter build ios --release` |
 
-## Option 1: Keep Automatic Signing (Recommended for CI/CD)
+Every configuration uses the bundle identifier `io.scelus.dienstplan`. Local development, TestFlight, and App Store builds therefore use the same app identity; there is no separately installable iOS development app. Android continues to use its own `dev` and `prod` flavors.
 
-If you want to keep automatic signing (which works well with Flutter's built-in signing), ensure your Xcode project has these settings:
+Run iOS commands without `--flavor`.
 
-### Debug Configuration
-```
-CODE_SIGN_STYLE = Automatic
-DEVELOPMENT_TEAM = [Your Team ID]
-CODE_SIGN_IDENTITY = "Apple Development"
-```
+## Local development
 
-### Release Configuration
-```
-CODE_SIGN_STYLE = Automatic
-DEVELOPMENT_TEAM = [Your Team ID]
-CODE_SIGN_IDENTITY = "Apple Distribution"
-CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
-```
-
-## Option 2: Switch to Manual Signing
-
-If you prefer manual signing for more control:
-
-### Debug Configuration
-```
-CODE_SIGN_STYLE = Manual
-DEVELOPMENT_TEAM = [Your Team ID]
-CODE_SIGN_IDENTITY = "iPhone Developer"
-PROVISIONING_PROFILE_SPECIFIER = [Your Development Profile Name]
-CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
-```
-
-### Release Configuration
-```
-CODE_SIGN_STYLE = Manual
-DEVELOPMENT_TEAM = [Your Team ID]
-CODE_SIGN_IDENTITY = "iPhone Distribution"
-PROVISIONING_PROFILE_SPECIFIER = [Your Distribution Profile Name]
-CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
-```
-
-## How to Update Your Xcode Project
-
-### Method 1: Using Xcode (Recommended)
-
-1. Open your project in Xcode:
-   ```bash
-   open ios/Runner.xcworkspace
-   ```
-
-2. Select the "Runner" project in the navigator
-
-3. Select the "Runner" target
-
-4. Go to the "Signing & Capabilities" tab
-
-5. For each configuration (Debug/Release):
-   - Choose "Manual" or "Automatic" signing
-   - Set your Team ID
-   - Select the appropriate provisioning profile
-   - Ensure entitlements file is selected
-
-### Method 2: Manual Project File Editing
-
-You can manually edit `ios/Runner.xcodeproj/project.pbxproj`, but this is error-prone and not recommended.
-
-## Flutter Build Configuration
-
-With the updated workflow, Flutter will handle signing automatically when you run:
+From the repository root:
 
 ```bash
-flutter build ios --release --build-number=12
+flutter pub get --enforce-lockfile
+open ios/Runner.xcworkspace
+flutter run
 ```
 
-The workflow will:
-1. Set up certificates and provisioning profiles
-2. Let Flutter handle the signing process
-3. Verify the signing was done correctly
-4. Create the IPA file
+Select an iOS simulator or connected iPhone when prompted. If several platforms are available, use `flutter devices` and pass the chosen device ID with `flutter run -d <device-id>`.
 
-## Verification Steps
-
-### 1. Local Testing
-
-Test your configuration locally:
+For a simulator build without launching:
 
 ```bash
-# Clean previous builds
-flutter clean
-
-# Build with signing
-flutter build ios --release
-
-# Verify the built app
-codesign -dv --verbose=4 build/ios/iphoneos/Runner.app
+flutter build ios --simulator --debug
 ```
 
-### 2. Using the Verification Script
+For a connected iPhone, configure your development team and development provisioning in Xcode under **Runner → Signing & Capabilities**. The project keeps automatic signing for local development; do not copy CI's manual signing patches into the project.
 
-Run the verification script to check your setup:
+To assess performance on a physical iPhone:
 
 ```bash
-chmod +x scripts/verify_ios_signing.sh
-./scripts/verify_ios_signing.sh
+flutter run --profile
 ```
 
-### 3. GitHub Actions Testing
+To compile a release without a signing identity:
 
-The updated workflow includes comprehensive verification:
-- Certificate hash extraction and comparison
-- Provisioning profile verification
-- Built app signing verification
-- Framework signing verification
+```bash
+flutter build ios --release --no-codesign
+```
 
-## Troubleshooting
+An unsigned build verifies compilation but cannot be installed on a physical iPhone. Check startup and background/foreground transitions on an actual running build as well.
 
-### Issue: "No provisioning profiles found"
+## CI and distribution
 
-**Solution**: Ensure your provisioning profile is properly installed and matches your bundle identifier.
+The [CI workflow](../.github/workflows/lint.yml) builds Runner in Release mode without signing. It verifies Xcode and the iPhoneOS SDK before compiling.
 
-### Issue: "Code signing is required for product type"
+The [iOS release workflow](../.github/workflows/ios-release.yml) performs these steps:
 
-**Solution**: Make sure `CODE_SIGN_STYLE` is set to either `Automatic` or `Manual` (not `None`).
+1. Install the distribution certificate and provisioning profile in a temporary keychain.
+2. Build the Flutter app without signing.
+3. Patch the checkout's Release signing settings for the configured team and profile.
+4. Archive Runner and export the IPA using the `app-store-connect` export method.
+5. Upload the IPA to App Store Connect and remove temporary signing files.
 
-### Issue: "Entitlements file not found"
+The distribution workflow publishes a build when triggered. Use the unsigned CI build for compilation checks; starting the release workflow is a separate distribution action.
 
-**Solution**: Ensure `CODE_SIGN_ENTITLEMENTS` points to the correct entitlements file path.
-
-### Issue: "Certificate not found"
-
-**Solution**: Verify that the certificate is properly installed in the keychain and matches the provisioning profile.
-
-## Best Practices
-
-1. **Use Automatic Signing for CI/CD**: This works well with Flutter's built-in signing and reduces configuration complexity.
-
-2. **Keep Entitlements File**: Always include your entitlements file for proper app capabilities.
-
-3. **Verify Before Deploying**: Use the verification script to catch issues early.
-
-4. **Regular Certificate Rotation**: Keep your certificates up to date and rotate them before expiration.
-
-5. **Test Locally First**: Always test your signing configuration locally before pushing to CI/CD.
-
-## Migration Checklist
-
-- [ ] Update Xcode project signing configuration
-- [ ] Test local build with signing
-- [ ] Run verification script
-- [ ] Update GitHub Actions workflow (already done)
-- [ ] Test GitHub Actions build
-- [ ] Verify App Store Connect upload
-
-## Support
-
-If you encounter issues:
-1. Check the GitHub Actions logs for detailed error messages
-2. Run the verification script locally
-3. Verify your certificates and provisioning profiles in Apple Developer Portal
-4. Ensure your GitHub secrets are correctly set 
+Keep the bundle identifier, entitlements, team, certificate, and provisioning profile aligned. Signing credentials belong in the configured GitHub secrets and the local macOS keychain, never in the repository.
