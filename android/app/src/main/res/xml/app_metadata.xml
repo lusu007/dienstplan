@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="Dienstplan answers questions about planned duties, partner schedules, duty groups and free calendar days. Always use its functions instead of guessing. Next duty searches from tomorrow; today is reported separately. There are no shift clock times and no live personal staffing data. Preserve spokenText and caveats. Use listDutyGroupsAndTypes to resolve identifiers. Ask for a complete date if the year is ambiguous. All queries are read-only." />

@@ -1,16 +1,85 @@
 name: 🚀 Release Android App
+run-name: >-
+  Android ${{ github.event_name == 'workflow_dispatch' && 'test' || 'release' }}
+  · ${{ github.ref_name }}
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: App version (e.g. 0.22.0); empty uses pubspec.yaml
+        type: string
+        required: false
+      test_destination:
+        description: Google Play test destination
+        type: choice
+        default: internal
+        options:
+          - internal
+          - closed
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-store-upload
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   build-and-deploy:
-    name: 🏗️ Build and Deploy Production Release
+    name: 🏗️ Build and Upload Android App
     runs-on: ubuntu-latest
     steps:
       - name: 📂 Checkout code
         uses: actions/checkout@v7
+
+      - name: Prepare store build metadata
+        env:
+          CLOSED_TEST_TRACK: ${{ vars.PLAY_CLOSED_TEST_TRACK }}
+          TEST_DESTINATION: ${{ inputs.test_destination }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REQUESTED_BUILD_NAME: ${{ inputs.build_name }}
+        run: |
+          python3 <<'PYTHON'
+          import os
+          import re
+          from pathlib import Path
+
+          version = re.search(r"^version:\s*(\S+)",
+                              Path("pubspec.yaml").read_text(), re.MULTILINE)
+          name = os.environ.get("REQUESTED_BUILD_NAME", "").strip()
+          name = name or version.group(1).split("+")[0]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", name):
+              raise SystemExit("App version must have the form 0.22.0")
+          run = int(os.environ["GITHUB_RUN_NUMBER"])
+          attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+          number = run * 100 + attempt
+          if not 1 <= attempt <= 99 or not 1 <= number <= 2100000000:
+              raise SystemExit("Unsupported Android build counter")
+          if os.environ["GITHUB_EVENT_NAME"] == "release":
+              track = "beta"
+              label = re.sub(r"[^A-Za-z0-9._-]", "-", os.environ["RELEASE_TAG"])
+          elif os.environ["TEST_DESTINATION"] == "internal":
+              track = "internal"
+              label = f"test-{run}-{attempt}"
+          elif os.environ["TEST_DESTINATION"] == "closed":
+              track = os.environ.get("CLOSED_TEST_TRACK", "").strip()
+              if (not track or track.lower() in
+                  {"production", "beta", "internal", "internalsharing", "qa"}
+                  or any(char in track for char in "\r\n,:")):
+                  raise SystemExit(
+                      "Set PLAY_CLOSED_TEST_TRACK to a closed Play track ID"
+                  )
+              label = f"test-{run}-{attempt}"
+          else:
+              raise SystemExit("Choose internal or closed testing")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
+              output.write(f"BUILD_NUMBER={number}\nBUILD_LABEL={label}\n")
+              output.write(f"BUILD_NAME={name}\nPLAY_TRACK={track}\n")
+          PYTHON
 
       - name: Setup Android build
         uses: ./.github/actions/setup-android
@@ -30,12 +99,11 @@ jobs:
       - name: Prepare symbol archive
         run: rm -rf build/release-symbols
 
-      - name: 📋 Get version from pubspec
+      - name: 📋 Read app version
         id: version
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //')
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION"
+          echo "version=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "Version: $BUILD_NAME ($BUILD_NUMBER)"
 
       - name: 🔑 Setup Keystore
         run: |
@@ -47,12 +115,14 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash .github/scripts/retry-maven-download.sh flutter build apk --flavor prod --release --build-number=${{ github.run_number }}
+        run: |
+          bash .github/scripts/retry-maven-download.sh \
+            flutter build apk --flavor prod --release \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
 
       - name: Preserve APK mappings and symbols
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           python3 .github/scripts/archive_android_symbols.py \
             build/app/outputs/flutter-apk/app-prod-release.apk build/release-symbols/apk \
@@ -69,7 +139,6 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           APP_VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           dart run sentry_dart_plugin \
             --sentry-define=upload_source_maps=false \
@@ -86,7 +155,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: bash .github/scripts/retry-maven-download.sh flutter build appbundle --flavor prod --release --build-number=${{ github.run_number }}
+        run: |
+          bash .github/scripts/retry-maven-download.sh \
+            flutter build appbundle --flavor prod --release \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
 
       - name: 🔏 Sign Release
         uses: r0adkll/sign-android-release@v1
@@ -100,8 +172,8 @@ jobs:
 
       - name: 📱 Rename Release Assets
         run: |
-          APK_NAME="dienstplan-${{ github.event.release.tag_name }}-prod-${{ github.run_number }}.apk"
-          AAB_NAME="dienstplan-${{ github.event.release.tag_name }}-prod-${{ github.run_number }}.aab"
+          APK_NAME="dienstplan-$BUILD_LABEL-prod-$BUILD_NUMBER.apk"
+          AAB_NAME="dienstplan-$BUILD_LABEL-prod-$BUILD_NUMBER.aab"
 
           cp build/app/outputs/flutter-apk/app-prod-release.apk "build/app/outputs/flutter-apk/$APK_NAME"
           cp build/app/outputs/bundle/prodRelease/app-prod-release.aab "build/app/outputs/bundle/prodRelease/$AAB_NAME"
@@ -113,7 +185,6 @@ jobs:
         if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         env:
           APP_VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           python3 .github/scripts/archive_android_symbols.py \
             build/app/outputs/bundle/prodRelease/app-prod-release.aab build/release-symbols/aab \
@@ -142,7 +213,6 @@ jobs:
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           APP_VERSION: ${{ steps.version.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           dart run sentry_dart_plugin \
             --sentry-define=upload_source_maps=false \
@@ -153,8 +223,6 @@ jobs:
             --sentry-define="dist=$BUILD_NUMBER"
 
       - name: Archive release diagnostics
-        env:
-          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           SYMBOLS_PATH="build/dienstplan-android-symbols-$BUILD_NUMBER.tar.gz"
           tar -czf "$SYMBOLS_PATH" -C build/release-symbols .
@@ -169,7 +237,19 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
+      - name: Preserve installable Android artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-app-${{ env.BUILD_LABEL }}-${{ env.BUILD_NUMBER }}
+          path: |
+            ${{ env.APK_PATH }}
+            ${{ env.AAB_PATH }}
+            ${{ env.SYMBOLS_PATH }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: ⬆️ Upload Assets to Existing Release
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v3
         with:
           files: |
@@ -185,6 +265,12 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_STORE_JSON_KEY }}
           packageName: io.scelus.dienstplan
           releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
-          tracks: beta
-          releaseName: ${{ github.ref_name }}
+          track: ${{ env.PLAY_TRACK }}
+          releaseName: ${{ env.BUILD_LABEL }}
           status: completed
+
+      - name: Clean up signing files
+        if: always()
+        run: |
+          rm -f android/app/keystore.jks \
+            build/app/outputs/bundle/prodRelease/signingKey.jks

@@ -15,6 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DutyScheduleConfig {
   String get version;
+  VoiceScheduleMetadata? get voiceMetadata;
   Meta get meta;
   Map<String, DutyType> get dutyTypes;
   List<String> get dutyTypeOrder;
@@ -39,6 +40,8 @@ mixin _$DutyScheduleConfig {
             other is DutyScheduleConfig &&
             (identical(other.version, _this.version) ||
                 other.version == _this.version) &&
+            (identical(other.voiceMetadata, _this.voiceMetadata) ||
+                other.voiceMetadata == _this.voiceMetadata) &&
             (identical(other.meta, _this.meta) || other.meta == _this.meta) &&
             const DeepCollectionEquality().equals(
               other.dutyTypes,
@@ -64,6 +67,7 @@ mixin _$DutyScheduleConfig {
     return Object.hash(
       runtimeType,
       _this.version,
+      _this.voiceMetadata,
       _this.meta,
       const DeepCollectionEquality().hash(_this.dutyTypes),
       const DeepCollectionEquality().hash(_this.dutyTypeOrder),
@@ -75,7 +79,7 @@ mixin _$DutyScheduleConfig {
   @override
   String toString() {
     final _this = this as DutyScheduleConfig;
-    return 'DutyScheduleConfig(version: ${_this.version}, meta: ${_this.meta}, dutyTypes: ${_this.dutyTypes}, dutyTypeOrder: ${_this.dutyTypeOrder}, rhythms: ${_this.rhythms}, dutyGroups: ${_this.dutyGroups})';
+    return 'DutyScheduleConfig(version: ${_this.version}, voiceMetadata: ${_this.voiceMetadata}, meta: ${_this.meta}, dutyTypes: ${_this.dutyTypes}, dutyTypeOrder: ${_this.dutyTypeOrder}, rhythms: ${_this.rhythms}, dutyGroups: ${_this.dutyGroups})';
   }
 }
 
@@ -88,6 +92,7 @@ abstract mixin class $DutyScheduleConfigCopyWith<$Res> {
   @useResult
   $Res call({
     String version,
+    VoiceScheduleMetadata? voiceMetadata,
     Meta meta,
     Map<String, DutyType> dutyTypes,
     List<String> dutyTypeOrder,
@@ -112,6 +117,7 @@ class _$DutyScheduleConfigCopyWithImpl<$Res>
   @override
   $Res call({
     Object? version = null,
+    Object? voiceMetadata = freezed,
     Object? meta = null,
     Object? dutyTypes = null,
     Object? dutyTypeOrder = null,
@@ -124,6 +130,10 @@ class _$DutyScheduleConfigCopyWithImpl<$Res>
             ? _self.version
             : version // ignore: cast_nullable_to_non_nullable
                   as String,
+        voiceMetadata: freezed == voiceMetadata
+            ? _self.voiceMetadata
+            : voiceMetadata // ignore: cast_nullable_to_non_nullable
+                  as VoiceScheduleMetadata?,
         meta: null == meta
             ? _self.meta
             : meta // ignore: cast_nullable_to_non_nullable
@@ -254,6 +264,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
   TResult maybeWhen<TResult extends Object?>(
     TResult Function(
       String version,
+      VoiceScheduleMetadata? voiceMetadata,
       Meta meta,
       Map<String, DutyType> dutyTypes,
       List<String> dutyTypeOrder,
@@ -268,6 +279,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
       case _DutyScheduleConfig() when $default != null:
         return $default(
           _that.version,
+          _that.voiceMetadata,
           _that.meta,
           _that.dutyTypes,
           _that.dutyTypeOrder,
@@ -296,6 +308,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
   TResult when<TResult extends Object?>(
     TResult Function(
       String version,
+      VoiceScheduleMetadata? voiceMetadata,
       Meta meta,
       Map<String, DutyType> dutyTypes,
       List<String> dutyTypeOrder,
@@ -309,6 +322,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
       case _DutyScheduleConfig():
         return $default(
           _that.version,
+          _that.voiceMetadata,
           _that.meta,
           _that.dutyTypes,
           _that.dutyTypeOrder,
@@ -336,6 +350,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
   TResult? whenOrNull<TResult extends Object?>(
     TResult? Function(
       String version,
+      VoiceScheduleMetadata? voiceMetadata,
       Meta meta,
       Map<String, DutyType> dutyTypes,
       List<String> dutyTypeOrder,
@@ -349,6 +364,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
       case _DutyScheduleConfig() when $default != null:
         return $default(
           _that.version,
+          _that.voiceMetadata,
           _that.meta,
           _that.dutyTypes,
           _that.dutyTypeOrder,
@@ -366,6 +382,7 @@ extension DutyScheduleConfigPatterns on DutyScheduleConfig {
 class _DutyScheduleConfig extends DutyScheduleConfig {
   const _DutyScheduleConfig({
     required this.version,
+    this.voiceMetadata,
     required this.meta,
     required Map<String, DutyType> dutyTypes,
     required List<String> dutyTypeOrder,
@@ -379,6 +396,8 @@ class _DutyScheduleConfig extends DutyScheduleConfig {
 
   @override
   final String version;
+  @override
+  final VoiceScheduleMetadata? voiceMetadata;
   @override
   final Meta meta;
   final Map<String, DutyType> _dutyTypes;
@@ -427,6 +446,8 @@ class _DutyScheduleConfig extends DutyScheduleConfig {
         (other.runtimeType == runtimeType &&
             other is _DutyScheduleConfig &&
             (identical(other.version, version) || other.version == version) &&
+            (identical(other.voiceMetadata, voiceMetadata) ||
+                other.voiceMetadata == voiceMetadata) &&
             (identical(other.meta, meta) || other.meta == meta) &&
             const DeepCollectionEquality().equals(
               other.dutyTypes,
@@ -448,6 +469,7 @@ class _DutyScheduleConfig extends DutyScheduleConfig {
     return Object.hash(
       runtimeType,
       version,
+      voiceMetadata,
       meta,
       const DeepCollectionEquality().hash(_dutyTypes),
       const DeepCollectionEquality().hash(_dutyTypeOrder),
@@ -458,7 +480,7 @@ class _DutyScheduleConfig extends DutyScheduleConfig {
 
   @override
   String toString() {
-    return 'DutyScheduleConfig(version: $version, meta: $meta, dutyTypes: $dutyTypes, dutyTypeOrder: $dutyTypeOrder, rhythms: $rhythms, dutyGroups: $dutyGroups)';
+    return 'DutyScheduleConfig(version: $version, voiceMetadata: $voiceMetadata, meta: $meta, dutyTypes: $dutyTypes, dutyTypeOrder: $dutyTypeOrder, rhythms: $rhythms, dutyGroups: $dutyGroups)';
   }
 }
 
@@ -473,6 +495,7 @@ abstract mixin class _$DutyScheduleConfigCopyWith<$Res>
   @useResult
   $Res call({
     String version,
+    VoiceScheduleMetadata? voiceMetadata,
     Meta meta,
     Map<String, DutyType> dutyTypes,
     List<String> dutyTypeOrder,
@@ -498,6 +521,7 @@ class __$DutyScheduleConfigCopyWithImpl<$Res>
   @pragma('vm:prefer-inline')
   $Res call({
     Object? version = null,
+    Object? voiceMetadata = freezed,
     Object? meta = null,
     Object? dutyTypes = null,
     Object? dutyTypeOrder = null,
@@ -510,6 +534,10 @@ class __$DutyScheduleConfigCopyWithImpl<$Res>
             ? _self.version
             : version // ignore: cast_nullable_to_non_nullable
                   as String,
+        voiceMetadata: freezed == voiceMetadata
+            ? _self.voiceMetadata
+            : voiceMetadata // ignore: cast_nullable_to_non_nullable
+                  as VoiceScheduleMetadata?,
         meta: null == meta
             ? _self.meta
             : meta // ignore: cast_nullable_to_non_nullable

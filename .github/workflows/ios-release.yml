@@ -1,17 +1,63 @@
 name: 🚀 Release iOS App
+run-name: >-
+  iOS ${{ github.event_name == 'workflow_dispatch' && 'TestFlight' || 'release' }}
+  · ${{ github.ref_name }}
 
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      build_name:
+        description: App version (e.g. 0.22.0); empty uses pubspec.yaml
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-store-upload
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   build-and-deploy-ios:
-    name: 🏗️ Build and Deploy iOS App to App Store
+    name: 🏗️ Build and Upload iOS App
     runs-on: xcode-27
     steps:
       - name: 📂 Checkout code
         uses: actions/checkout@v7
+
+      - name: Prepare store build metadata
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REQUESTED_BUILD_NAME: ${{ inputs.build_name }}
+        run: |
+          python3 <<'PYTHON'
+          import os
+          import re
+          from pathlib import Path
+
+          version = re.search(r"^version:\s*(\S+)",
+                              Path("pubspec.yaml").read_text(), re.MULTILINE)
+          name = os.environ.get("REQUESTED_BUILD_NAME", "").strip()
+          name = name or version.group(1).split("+")[0]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", name):
+              raise SystemExit("App version must have the form 0.22.0")
+          run = int(os.environ["GITHUB_RUN_NUMBER"])
+          attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
+          if not 1 <= run <= 9999 or not 1 <= attempt <= 99:
+              raise SystemExit("Unsupported iOS build counter")
+          number = f"{run}.{attempt}"
+          if os.environ["GITHUB_EVENT_NAME"] == "release":
+              label = re.sub(r"[^A-Za-z0-9._-]", "-", os.environ["RELEASE_TAG"])
+          else:
+              label = f"test-{run}-{attempt}"
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
+              output.write(f"BUILD_NUMBER={number}\nBUILD_LABEL={label}\n")
+              output.write(f"BUILD_NAME={name}\n")
+          PYTHON
 
       - name: 🔧 Setup Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -31,12 +77,61 @@ jobs:
       - name: 📦 Install dependencies
         run: flutter pub get --enforce-lockfile
 
-      - name: 📋 Get version from pubspec
+      - name: 📋 Read app version
         id: version
         run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //')
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION"
+          echo "version=$BUILD_NAME" >> "$GITHUB_OUTPUT"
+          echo "Version: $BUILD_NAME ($BUILD_NUMBER)"
+
+      - name: Test iOS app startup in simulator
+        run: |
+          flutter build ios --simulator --debug --no-codesign
+          SIMULATOR_ID="$(python3 <<'PYTHON'
+          import json
+          import subprocess
+
+          def simctl_list(kind):
+              return json.loads(subprocess.check_output(
+                  ["xcrun", "simctl", "list", kind, "--json"], text=True))
+
+          runtimes = simctl_list("runtimes")["runtimes"]
+          devices = simctl_list("devices")["devices"]
+          candidates = []
+          for runtime in runtimes:
+              version = tuple(int(part) for part in runtime["version"].split("."))
+              if (not runtime.get("isAvailable") or version[0] < 27
+                  or ".iOS-" not in runtime["identifier"]):
+                  continue
+              for device in devices.get(runtime["identifier"], []):
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      candidates.append((version, device["udid"]))
+          if not candidates:
+              raise SystemExit("An available iOS 27+ iPhone simulator is required")
+          print(max(candidates)[1])
+          PYTHON
+          )"
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner -configuration Debug \
+            -destination "id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath build/ios-startup-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO > build/ios-startup-tests.log 2>&1 || {
+              tail -n 120 build/ios-startup-tests.log
+              exit 1
+            }
+          tail -n 30 build/ios-startup-tests.log
+
+      - name: Preserve iOS startup test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-startup-tests-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            build/ios-startup-tests.xcresult
+            build/ios-startup-tests.log
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: 🔑 Setup iOS Code Signing
         run: |
@@ -44,20 +139,26 @@ jobs:
           echo "${{ secrets.PROVISIONING_PROFILE }}" | base64 -D > dist_profile.mobileprovision
 
           security create-keychain -p "" build.keychain
+          echo "KEYCHAIN_CREATED=true" >> "$GITHUB_ENV"
           security default-keychain -s build.keychain
           security unlock-keychain -p "" build.keychain
           security import dist_cert.p12 -k build.keychain -P "${{ secrets.DIS_CERTIFICATE_PASSWORD }}" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" build.keychain
 
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp dist_profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
+          PROFILE_PATH="$HOME/Library/MobileDevice/Provisioning Profiles"
+          PROFILE_PATH="$PROFILE_PATH/dienstplan-$BUILD_NUMBER.mobileprovision"
+          echo "PROFILE_PATH=$PROFILE_PATH" >> "$GITHUB_ENV"
+          cp dist_profile.mobileprovision "$PROFILE_PATH"
 
           # Find UUID of the provisioning profile
           PP_UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin <<< "$(security cms -D -i dist_profile.mobileprovision)")
           echo "Provisioning Profile UUID: $PP_UUID"
 
       - name: 🛠️ Build Flutter iOS App (no codesign)
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
 
       - name: 🔧 Patch Podfile for CI signing
         run: |
@@ -189,11 +290,20 @@ jobs:
 
       - name: 📛 Rename IPA for Release Asset
         run: |
-          NEW_NAME="dienstplan-${{ github.event.release.tag_name }}-${{ github.run_number }}.ipa"
+          NEW_NAME="dienstplan-$BUILD_LABEL-$BUILD_NUMBER.ipa"
           mv "$IPA_PATH" "build/export/$NEW_NAME"
           echo "IPA_PATH=build/export/$NEW_NAME" >> $GITHUB_ENV
 
+      - name: Preserve installable iOS artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-app-${{ env.BUILD_LABEL }}-${{ env.BUILD_NUMBER }}
+          path: ${{ env.IPA_PATH }}
+          if-no-files-found: error
+          retention-days: 30
+
       - name: ⬆️ Upload IPA to Existing Release
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v3
         with:
           files: ${{ env.IPA_PATH }}
@@ -234,8 +344,14 @@ jobs:
           echo "✅ App Store Connect deployment completed"
 
       - name: 🧹 Cleanup
+        if: always()
         run: |
           rm -f dist_cert.p12
           rm -f dist_profile.mobileprovision
+          if [ -n "${PROFILE_PATH:-}" ]; then
+            rm -f "$PROFILE_PATH"
+          fi
           rm -rf build/
-          security delete-keychain build.keychain
+          if [ "${KEYCHAIN_CREATED:-false}" = true ]; then
+            security delete-keychain build.keychain
+          fi

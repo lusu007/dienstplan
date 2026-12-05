@@ -1406,6 +1406,445 @@ abstract class AppLocalizations {
   /// In de, this message translates to:
   /// **'Verwerfen'**
   String get discardChanges;
+
+  /// No description provided for @voiceNextOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast {date} laut Plan wieder {duty}.'**
+  String voiceNextOwn(String date, String duty);
+
+  /// No description provided for @voiceNextPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat {date} laut Plan wieder {duty}.'**
+  String voiceNextPartner(String date, String duty);
+
+  /// No description provided for @voiceTodayOwn.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hast du {duty}.'**
+  String voiceTodayOwn(String duty);
+
+  /// No description provided for @voiceTodayPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hat dein Partner {duty}.'**
+  String voiceTodayPartner(String duty);
+
+  /// No description provided for @voiceTodayFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hast du laut Plan frei.'**
+  String get voiceTodayFree;
+
+  /// No description provided for @voiceTodayPartnerFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute hat dein Partner laut Plan frei.'**
+  String get voiceTodayPartnerFree;
+
+  /// No description provided for @voiceTodayCommonFree.
+  ///
+  /// In de, this message translates to:
+  /// **'Heute habt ihr laut Plan gemeinsam frei.'**
+  String get voiceTodayCommonFree;
+
+  /// No description provided for @voiceDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast {date} laut Plan {duty}.'**
+  String voiceDutyLine(String date, String duty);
+
+  /// No description provided for @voiceGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{groups} {count, plural, one{hat} other{haben}} {date} laut Plan {duty}.'**
+  String voiceGroupLine(String groups, int count, String date, String duty);
+
+  /// No description provided for @voiceCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} hast du laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceCount(String date, int count);
+
+  /// No description provided for @voicePartnerCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} hat dein Partner laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.'**
+  String voicePartnerCount(String date, int count);
+
+  /// No description provided for @voiceFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.'**
+  String voiceFreeRange(String start, String end, int count);
+
+  /// No description provided for @voicePartnerFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.'**
+  String voicePartnerFreeRange(String start, String end, int count);
+
+  /// No description provided for @voiceCommonRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Ihr habt von {start} bis {end} laut Plan gemeinsam frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.'**
+  String voiceCommonRange(String start, String end, int count);
+
+  /// No description provided for @voiceOpenRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Wie es danach weitergeht, kann ich dir noch nicht sagen.'**
+  String get voiceOpenRange;
+
+  /// No description provided for @voiceNoMatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} finde ich dafür keinen Eintrag in deinem Plan.'**
+  String voiceNoMatch(String date);
+
+  /// No description provided for @voiceNoGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'Für diese Schicht finde ich im Plan keine Dienstgruppe.'**
+  String get voiceNoGroup;
+
+  /// No description provided for @voiceNeedsSetup.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte richte zuerst deinen Dienstplan in der App ein.'**
+  String get voiceNeedsSetup;
+
+  /// No description provided for @voiceNeedsPartner.
+  ///
+  /// In de, this message translates to:
+  /// **'Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.'**
+  String get voiceNeedsPartner;
+
+  /// No description provided for @voiceClarify.
+  ///
+  /// In de, this message translates to:
+  /// **'Welches Datum, welche Dienstgruppe oder welchen Diensttyp meinst du?'**
+  String get voiceClarify;
+
+  /// No description provided for @voiceIncomplete.
+  ///
+  /// In de, this message translates to:
+  /// **'Mir fehlen gerade die Plandaten, um dir das sicher zu sagen.'**
+  String get voiceIncomplete;
+
+  /// No description provided for @voiceUnsupported.
+  ///
+  /// In de, this message translates to:
+  /// **'Im Plan steht nicht eindeutig, welche Schicht direkt davor oder danach kommt.'**
+  String get voiceUnsupported;
+
+  /// No description provided for @voiceFailed.
+  ///
+  /// In de, this message translates to:
+  /// **'Ich kann deinen Dienstplan gerade nicht abfragen. Versuch es bitte noch einmal.'**
+  String get voiceFailed;
+
+  /// No description provided for @voiceGroupContext.
+  ///
+  /// In de, this message translates to:
+  /// **'Gruppe {group}'**
+  String voiceGroupContext(String group);
+
+  /// No description provided for @voiceNextGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat {date} laut Plan wieder {duty}.'**
+  String voiceNextGroup(String group, String date, String duty);
+
+  /// No description provided for @voiceTodayGroup.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat heute {duty}.'**
+  String voiceTodayGroup(String group, String duty);
+
+  /// No description provided for @voiceTodayGroupFree.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat heute laut Plan frei.'**
+  String voiceTodayGroupFree(String group);
+
+  /// No description provided for @voiceOpenFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.'**
+  String voiceOpenFreeRange(String start, int count, String end);
+
+  /// No description provided for @voicePartnerOpenFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.'**
+  String voicePartnerOpenFreeRange(String start, int count, String end);
+
+  /// No description provided for @voiceCommonOpenRange.
+  ///
+  /// In de, this message translates to:
+  /// **'Ihr habt ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} gemeinsam frei. Das ist bis {end} bestätigt.'**
+  String voiceCommonOpenRange(String start, int count, String end);
+
+  /// No description provided for @voicePartnerDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat {date} laut Plan {duty}.'**
+  String voicePartnerDutyLine(String date, String duty);
+
+  /// No description provided for @voiceGroupDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat {date} laut Plan {duty}.'**
+  String voiceGroupDutyLine(String group, String date, String duty);
+
+  /// No description provided for @voiceAfterGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Direkt danach {count, plural, one{hat} other{haben}} {groups} {date} {duty}.'**
+  String voiceAfterGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  );
+
+  /// No description provided for @voiceBeforeGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Direkt davor {count, plural, one{hat} other{haben}} {groups} {date} {duty}.'**
+  String voiceBeforeGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  );
+
+  /// No description provided for @voiceGroupFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.'**
+  String voiceGroupFreeRange(String group, String start, String end, int count);
+
+  /// No description provided for @voiceGroupOpenFreeRange.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.'**
+  String voiceGroupOpenFreeRange(
+    String group,
+    String start,
+    int count,
+    String end,
+  );
+
+  /// No description provided for @voiceFreeDay.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hast {date} laut Plan frei.'**
+  String voiceFreeDay(String date);
+
+  /// No description provided for @voicePartnerFreeDay.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hat {date} laut Plan frei.'**
+  String voicePartnerFreeDay(String date);
+
+  /// No description provided for @voiceCommonFreeDay.
+  ///
+  /// In de, this message translates to:
+  /// **'Ihr habt {date} laut Plan gemeinsam frei.'**
+  String voiceCommonFreeDay(String date);
+
+  /// No description provided for @voiceGroupFreeDay.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hat {date} laut Plan frei.'**
+  String voiceGroupFreeDay(String group, String date);
+
+  /// No description provided for @voiceRemainingMonthCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Ab morgen hast du diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hast du diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hast du diesen Monat laut Plan noch {count} Dienste.}}'**
+  String voiceRemainingMonthCount(int count);
+
+  /// No description provided for @voicePartnerRemainingMonthCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Ab morgen hat dein Partner diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hat dein Partner diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hat dein Partner diesen Monat laut Plan noch {count} Dienste.}}'**
+  String voicePartnerRemainingMonthCount(int count);
+
+  /// No description provided for @voiceGroupRemainingMonthCount.
+  ///
+  /// In de, this message translates to:
+  /// **'{count, plural, =0{Ab morgen hat {group} diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hat {group} diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hat {group} diesen Monat laut Plan noch {count} Dienste.}}'**
+  String voiceGroupRemainingMonthCount(String group, int count);
+
+  /// No description provided for @voiceGroupCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} hat {group} laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceGroupCount(String date, String group, int count);
+
+  /// No description provided for @voiceOnDate.
+  ///
+  /// In de, this message translates to:
+  /// **'am {date}'**
+  String voiceOnDate(String date);
+
+  /// No description provided for @voiceUntilDate.
+  ///
+  /// In de, this message translates to:
+  /// **'zum {date}'**
+  String voiceUntilDate(String date);
+
+  /// No description provided for @voiceJoinNames.
+  ///
+  /// In de, this message translates to:
+  /// **'{before} und {last}'**
+  String voiceJoinNames(String before, String last);
+
+  /// No description provided for @voiceDateToday.
+  ///
+  /// In de, this message translates to:
+  /// **'heute'**
+  String get voiceDateToday;
+
+  /// No description provided for @voiceDateTomorrow.
+  ///
+  /// In de, this message translates to:
+  /// **'morgen'**
+  String get voiceDateTomorrow;
+
+  /// No description provided for @voiceDateDayAfterTomorrow.
+  ///
+  /// In de, this message translates to:
+  /// **'übermorgen'**
+  String get voiceDateDayAfterTomorrow;
+
+  /// No description provided for @voiceDateYesterday.
+  ///
+  /// In de, this message translates to:
+  /// **'gestern'**
+  String get voiceDateYesterday;
+
+  /// No description provided for @voiceGroupNoMatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} finde ich dafür keinen Eintrag im Plan für {group}.'**
+  String voiceGroupNoMatch(String date, String group);
+
+  /// No description provided for @voicePartnerNoMatch.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} finde ich dafür keinen Eintrag im Plan deines Partners.'**
+  String voicePartnerNoMatch(String date);
+
+  /// No description provided for @voicePastDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Du hattest {date} laut Plan {duty}.'**
+  String voicePastDutyLine(String date, String duty);
+
+  /// No description provided for @voicePartnerPastDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Dein Partner hatte {date} laut Plan {duty}.'**
+  String voicePartnerPastDutyLine(String date, String duty);
+
+  /// No description provided for @voiceGroupPastDutyLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{group} hatte {date} laut Plan {duty}.'**
+  String voiceGroupPastDutyLine(String group, String date, String duty);
+
+  /// No description provided for @voicePastGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'{groups} {count, plural, one{hatte} other{hatten}} {date} laut Plan {duty}.'**
+  String voicePastGroupLine(String groups, int count, String date, String duty);
+
+  /// No description provided for @voiceAfterPastGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Direkt danach {count, plural, one{hatte} other{hatten}} {groups} {date} {duty}.'**
+  String voiceAfterPastGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  );
+
+  /// No description provided for @voiceBeforePastGroupLine.
+  ///
+  /// In de, this message translates to:
+  /// **'Direkt davor {count, plural, one{hatte} other{hatten}} {groups} {date} {duty}.'**
+  String voiceBeforePastGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  );
+
+  /// No description provided for @voiceNoCommonFreeDays.
+  ///
+  /// In de, this message translates to:
+  /// **'Bis {date} habt ihr laut Plan keinen gemeinsamen freien Tag.'**
+  String voiceNoCommonFreeDays(String date);
+
+  /// No description provided for @voiceNoRemainingMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach heute hast du diesen Monat laut Plan keinen Dienst mehr.'**
+  String get voiceNoRemainingMonth;
+
+  /// No description provided for @voicePartnerNoRemainingMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach heute hat dein Partner diesen Monat laut Plan keinen Dienst mehr.'**
+  String get voicePartnerNoRemainingMonth;
+
+  /// No description provided for @voiceGroupNoRemainingMonth.
+  ///
+  /// In de, this message translates to:
+  /// **'Nach heute hat {group} diesen Monat laut Plan keinen Dienst mehr.'**
+  String voiceGroupNoRemainingMonth(String group);
+
+  /// No description provided for @voiceWeekCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Woche hast du laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceWeekCount(int count);
+
+  /// No description provided for @voicePartnerWeekCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Woche hat dein Partner laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voicePartnerWeekCount(int count);
+
+  /// No description provided for @voiceGroupWeekCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Diese Woche hat {group} laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceGroupWeekCount(String group, int count);
+
+  /// No description provided for @voiceWeekendCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Wochenende hast du laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceWeekendCount(int count);
+
+  /// No description provided for @voicePartnerWeekendCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Wochenende hat dein Partner laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voicePartnerWeekendCount(int count);
+
+  /// No description provided for @voiceGroupWeekendCount.
+  ///
+  /// In de, this message translates to:
+  /// **'Dieses Wochenende hat {group} laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.'**
+  String voiceGroupWeekendCount(String group, int count);
 }
 
 class _AppLocalizationsDelegate

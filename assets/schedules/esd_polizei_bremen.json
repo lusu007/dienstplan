@@ -1,5 +1,5 @@
 {
-  "version": "1.5",
+  "version": "1.6",
   "meta": {
     "name": "Einsatz- und Streifendienst",
     "description": "5-wöchiger Rotationsplan für den Einsatz- und Streifendienst der Polizei Bremen",
@@ -179,5 +179,19 @@
       "rhythm": "5wochen_standard",
       "offset_weeks": 3
     }
-  ]
+  ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "N": "duty",
+      "ZD": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S",
+      "N"
+    ]
+  }
 }

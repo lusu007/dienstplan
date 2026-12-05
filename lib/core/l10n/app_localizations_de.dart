@@ -750,4 +750,526 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get discardChanges => 'Verwerfen';
+
+  @override
+  String voiceNextOwn(String date, String duty) {
+    return 'Du hast $date laut Plan wieder $duty.';
+  }
+
+  @override
+  String voiceNextPartner(String date, String duty) {
+    return 'Dein Partner hat $date laut Plan wieder $duty.';
+  }
+
+  @override
+  String voiceTodayOwn(String duty) {
+    return 'Heute hast du $duty.';
+  }
+
+  @override
+  String voiceTodayPartner(String duty) {
+    return 'Heute hat dein Partner $duty.';
+  }
+
+  @override
+  String get voiceTodayFree => 'Heute hast du laut Plan frei.';
+
+  @override
+  String get voiceTodayPartnerFree => 'Heute hat dein Partner laut Plan frei.';
+
+  @override
+  String get voiceTodayCommonFree => 'Heute habt ihr laut Plan gemeinsam frei.';
+
+  @override
+  String voiceDutyLine(String date, String duty) {
+    return 'Du hast $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceGroupLine(String groups, int count, String date, String duty) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'haben',
+      one: 'hat',
+    );
+    return '$groups $_temp0 $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceCount(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+    );
+    return 'Bis $date hast du laut Plan $_temp0.';
+  }
+
+  @override
+  String voicePartnerCount(String date, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+    );
+    return 'Bis $date hat dein Partner laut Plan $_temp0.';
+  }
+
+  @override
+  String voiceFreeRange(String start, String end, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sind $count Tage',
+      one: 'ist ein Tag',
+    );
+    return 'Du hast von $start bis $end laut Plan frei. Das $_temp0.';
+  }
+
+  @override
+  String voicePartnerFreeRange(String start, String end, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sind $count Tage',
+      one: 'ist ein Tag',
+    );
+    return 'Dein Partner hat von $start bis $end laut Plan frei. Das $_temp0.';
+  }
+
+  @override
+  String voiceCommonRange(String start, String end, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sind $count Tage',
+      one: 'ist ein Tag',
+    );
+    return 'Ihr habt von $start bis $end laut Plan gemeinsam frei. Das $_temp0.';
+  }
+
+  @override
+  String get voiceOpenRange =>
+      'Wie es danach weitergeht, kann ich dir noch nicht sagen.';
+
+  @override
+  String voiceNoMatch(String date) {
+    return 'Bis $date finde ich dafür keinen Eintrag in deinem Plan.';
+  }
+
+  @override
+  String get voiceNoGroup =>
+      'Für diese Schicht finde ich im Plan keine Dienstgruppe.';
+
+  @override
+  String get voiceNeedsSetup =>
+      'Bitte richte zuerst deinen Dienstplan in der App ein.';
+
+  @override
+  String get voiceNeedsPartner =>
+      'Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.';
+
+  @override
+  String get voiceClarify =>
+      'Welches Datum, welche Dienstgruppe oder welchen Diensttyp meinst du?';
+
+  @override
+  String get voiceIncomplete =>
+      'Mir fehlen gerade die Plandaten, um dir das sicher zu sagen.';
+
+  @override
+  String get voiceUnsupported =>
+      'Im Plan steht nicht eindeutig, welche Schicht direkt davor oder danach kommt.';
+
+  @override
+  String get voiceFailed =>
+      'Ich kann deinen Dienstplan gerade nicht abfragen. Versuch es bitte noch einmal.';
+
+  @override
+  String voiceGroupContext(String group) {
+    return 'Gruppe $group';
+  }
+
+  @override
+  String voiceNextGroup(String group, String date, String duty) {
+    return '$group hat $date laut Plan wieder $duty.';
+  }
+
+  @override
+  String voiceTodayGroup(String group, String duty) {
+    return '$group hat heute $duty.';
+  }
+
+  @override
+  String voiceTodayGroupFree(String group) {
+    return '$group hat heute laut Plan frei.';
+  }
+
+  @override
+  String voiceOpenFreeRange(String start, int count, String end) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: 'einen Tag',
+    );
+    return 'Du hast ab $start laut Plan mindestens $_temp0 frei. Das ist bis $end bestätigt.';
+  }
+
+  @override
+  String voicePartnerOpenFreeRange(String start, int count, String end) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: 'einen Tag',
+    );
+    return 'Dein Partner hat ab $start laut Plan mindestens $_temp0 frei. Das ist bis $end bestätigt.';
+  }
+
+  @override
+  String voiceCommonOpenRange(String start, int count, String end) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: 'einen Tag',
+    );
+    return 'Ihr habt ab $start laut Plan mindestens $_temp0 gemeinsam frei. Das ist bis $end bestätigt.';
+  }
+
+  @override
+  String voicePartnerDutyLine(String date, String duty) {
+    return 'Dein Partner hat $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceGroupDutyLine(String group, String date, String duty) {
+    return '$group hat $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceAfterGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'haben',
+      one: 'hat',
+    );
+    return 'Direkt danach $_temp0 $groups $date $duty.';
+  }
+
+  @override
+  String voiceBeforeGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'haben',
+      one: 'hat',
+    );
+    return 'Direkt davor $_temp0 $groups $date $duty.';
+  }
+
+  @override
+  String voiceGroupFreeRange(
+    String group,
+    String start,
+    String end,
+    int count,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sind $count Tage',
+      one: 'ist ein Tag',
+    );
+    return '$group hat von $start bis $end laut Plan frei. Das $_temp0.';
+  }
+
+  @override
+  String voiceGroupOpenFreeRange(
+    String group,
+    String start,
+    int count,
+    String end,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Tage',
+      one: 'einen Tag',
+    );
+    return '$group hat ab $start laut Plan mindestens $_temp0 frei. Das ist bis $end bestätigt.';
+  }
+
+  @override
+  String voiceFreeDay(String date) {
+    return 'Du hast $date laut Plan frei.';
+  }
+
+  @override
+  String voicePartnerFreeDay(String date) {
+    return 'Dein Partner hat $date laut Plan frei.';
+  }
+
+  @override
+  String voiceCommonFreeDay(String date) {
+    return 'Ihr habt $date laut Plan gemeinsam frei.';
+  }
+
+  @override
+  String voiceGroupFreeDay(String group, String date) {
+    return '$group hat $date laut Plan frei.';
+  }
+
+  @override
+  String voiceRemainingMonthCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ab morgen hast du diesen Monat laut Plan noch $count Dienste.',
+      one: 'Ab morgen hast du diesen Monat laut Plan noch einen Dienst.',
+      zero: 'Ab morgen hast du diesen Monat laut Plan keinen Dienst mehr.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voicePartnerRemainingMonthCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ab morgen hat dein Partner diesen Monat laut Plan noch $count Dienste.',
+      one: 'Ab morgen hat dein Partner diesen Monat laut Plan noch einen Dienst.',
+      zero: 'Ab morgen hat dein Partner diesen Monat laut Plan keinen Dienst mehr.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceGroupRemainingMonthCount(String group, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ab morgen hat $group diesen Monat laut Plan noch $count Dienste.',
+      one: 'Ab morgen hat $group diesen Monat laut Plan noch einen Dienst.',
+      zero: 'Ab morgen hat $group diesen Monat laut Plan keinen Dienst mehr.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String voiceGroupCount(String date, String group, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+    );
+    return 'Bis $date hat $group laut Plan $_temp0.';
+  }
+
+  @override
+  String voiceOnDate(String date) {
+    return 'am $date';
+  }
+
+  @override
+  String voiceUntilDate(String date) {
+    return 'zum $date';
+  }
+
+  @override
+  String voiceJoinNames(String before, String last) {
+    return '$before und $last';
+  }
+
+  @override
+  String get voiceDateToday => 'heute';
+
+  @override
+  String get voiceDateTomorrow => 'morgen';
+
+  @override
+  String get voiceDateDayAfterTomorrow => 'übermorgen';
+
+  @override
+  String get voiceDateYesterday => 'gestern';
+
+  @override
+  String voiceGroupNoMatch(String date, String group) {
+    return 'Bis $date finde ich dafür keinen Eintrag im Plan für $group.';
+  }
+
+  @override
+  String voicePartnerNoMatch(String date) {
+    return 'Bis $date finde ich dafür keinen Eintrag im Plan deines Partners.';
+  }
+
+  @override
+  String voicePastDutyLine(String date, String duty) {
+    return 'Du hattest $date laut Plan $duty.';
+  }
+
+  @override
+  String voicePartnerPastDutyLine(String date, String duty) {
+    return 'Dein Partner hatte $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceGroupPastDutyLine(String group, String date, String duty) {
+    return '$group hatte $date laut Plan $duty.';
+  }
+
+  @override
+  String voicePastGroupLine(
+    String groups,
+    int count,
+    String date,
+    String duty,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hatten',
+      one: 'hatte',
+    );
+    return '$groups $_temp0 $date laut Plan $duty.';
+  }
+
+  @override
+  String voiceAfterPastGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hatten',
+      one: 'hatte',
+    );
+    return 'Direkt danach $_temp0 $groups $date $duty.';
+  }
+
+  @override
+  String voiceBeforePastGroupLine(
+    int count,
+    String groups,
+    String date,
+    String duty,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'hatten',
+      one: 'hatte',
+    );
+    return 'Direkt davor $_temp0 $groups $date $duty.';
+  }
+
+  @override
+  String voiceNoCommonFreeDays(String date) {
+    return 'Bis $date habt ihr laut Plan keinen gemeinsamen freien Tag.';
+  }
+
+  @override
+  String get voiceNoRemainingMonth =>
+      'Nach heute hast du diesen Monat laut Plan keinen Dienst mehr.';
+
+  @override
+  String get voicePartnerNoRemainingMonth =>
+      'Nach heute hat dein Partner diesen Monat laut Plan keinen Dienst mehr.';
+
+  @override
+  String voiceGroupNoRemainingMonth(String group) {
+    return 'Nach heute hat $group diesen Monat laut Plan keinen Dienst mehr.';
+  }
+
+  @override
+  String voiceWeekCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Diese Woche hast du laut Plan insgesamt $_temp0.';
+  }
+
+  @override
+  String voicePartnerWeekCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Diese Woche hat dein Partner laut Plan insgesamt $_temp0.';
+  }
+
+  @override
+  String voiceGroupWeekCount(String group, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Diese Woche hat $group laut Plan insgesamt $_temp0.';
+  }
+
+  @override
+  String voiceWeekendCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Dieses Wochenende hast du laut Plan insgesamt $_temp0.';
+  }
+
+  @override
+  String voicePartnerWeekendCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Dieses Wochenende hat dein Partner laut Plan insgesamt $_temp0.';
+  }
+
+  @override
+  String voiceGroupWeekendCount(String group, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dienste',
+      one: 'einen Dienst',
+      zero: 'keinen Dienst',
+    );
+    return 'Dieses Wochenende hat $group laut Plan insgesamt $_temp0.';
+  }
 }

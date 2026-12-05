@@ -1,5 +1,5 @@
 {
-  "version": "1.4",
+  "version": "1.5",
   "meta": {
     "name": "Polizeirevier Lehe/Geestemünde",
     "description": "5-wöchiger Rotationsplan für das Polizeirevier Lehe und Geestemünde der OPB Bremenhaven",
@@ -128,5 +128,18 @@
       "rhythm": "5wochen_lehe",
       "offset_weeks": 1
     }
-  ]
+  ],
+  "voice_queries": {
+    "day_kinds": {
+      "F": "duty",
+      "S": "duty",
+      "N": "duty",
+      "-": "free"
+    },
+    "shift_cycle": [
+      "F",
+      "S",
+      "N"
+    ]
+  }
 }

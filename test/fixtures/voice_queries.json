@@ -1,0 +1,147 @@
+[
+  {
+    "name": "nextOwn",
+    "query": {
+      "kind": "nextDuty"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-06"
+  },
+  {
+    "name": "nextPartner",
+    "query": {
+      "kind": "nextDuty",
+      "subject": "partner"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-05"
+  },
+  {
+    "name": "dateOwn",
+    "query": {
+      "kind": "dutiesOnDate",
+      "date": "2026-09-15"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-09-15"
+  },
+  {
+    "name": "nightToday",
+    "query": {
+      "kind": "groupsForShift",
+      "date": "2026-12-04",
+      "dutyTypeId": "N"
+    },
+    "status": "success",
+    "firstDutyDate": null
+  },
+  {
+    "name": "nextShift",
+    "query": {
+      "kind": "adjacentShift",
+      "direction": "next"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-04"
+  },
+  {
+    "name": "pastGroup",
+    "query": {
+      "kind": "groupsForShift",
+      "date": "2026-12-04",
+      "dutyTypeId": "F"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-04"
+  },
+  {
+    "name": "nextFree",
+    "query": {
+      "kind": "nextFree"
+    },
+    "status": "success",
+    "firstDutyDate": null
+  },
+  {
+    "name": "freePeriod",
+    "query": {
+      "kind": "freePeriod"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-06"
+  },
+  {
+    "name": "commonFree",
+    "query": {
+      "kind": "commonFree"
+    },
+    "status": "success",
+    "firstDutyDate": null
+  },
+  {
+    "name": "weekend",
+    "query": {
+      "kind": "dutiesInPeriod",
+      "period": "weekend"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-05"
+  },
+  {
+    "name": "week",
+    "query": {
+      "kind": "dutiesInPeriod",
+      "period": "week"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-11-30"
+  },
+  {
+    "name": "nextNight",
+    "query": {
+      "kind": "nextDuty",
+      "dutyTypeId": "N"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-06"
+  },
+  {
+    "name": "remainingCount",
+    "query": {
+      "kind": "countDuties",
+      "period": "remainingMonth"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-06"
+  },
+  {
+    "name": "previousShift",
+    "query": {
+      "kind": "adjacentShift",
+      "direction": "previous"
+    },
+    "status": "success",
+    "firstDutyDate": null
+  },
+  {
+    "name": "groupNextNight",
+    "query": {
+      "kind": "nextDuty",
+      "subject": "group",
+      "groupId": "b",
+      "dutyTypeId": "N"
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-05"
+  },
+  {
+    "name": "tomorrowGroups",
+    "query": {
+      "kind": "dutiesOnDate",
+      "date": "2026-12-05",
+      "allGroups": true
+    },
+    "status": "success",
+    "firstDutyDate": "2026-12-05"
+  }
+]

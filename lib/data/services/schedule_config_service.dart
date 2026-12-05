@@ -1,11 +1,13 @@
-import 'dart:convert';
+import 'package:dienstplan/data/voice/voice_config_catalog.dart';
+import 'package:dienstplan/data/models/mappers/config_mapper.dart'
+    as config_mapper;
+
 import 'dart:io';
 
 import 'package:path/path.dart' as path;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:flutter/services.dart';
 import 'package:dienstplan/data/models/schedule.dart';
 import 'package:dienstplan/data/models/duty_schedule_config.dart';
 import 'package:dienstplan/data/daos/schedule_configs_dao.dart';
@@ -28,13 +30,6 @@ class ScheduleConfigService extends ChangeNotifier {
   late Directory _configsPath;
   static const String _configDirName = 'configs';
   static const String _setupCompletedKey = kPrefsKeySetupCompleted;
-  static const List<String> _fallbackScheduleAssets = [
-    'assets/schedules/2-schicht-5-tage.json',
-    'assets/schedules/bepo_zuege_polizei_bremen.json',
-    'assets/schedules/esd_polizei_bremen.json',
-    'assets/schedules/lehe_opb_bremenhaven.json',
-    'assets/schedules/leherheide_opb_bremenhaven.json',
-  ];
 
   ScheduleConfigService(
     this._prefs,
@@ -64,7 +59,6 @@ class ScheduleConfigService extends ChangeNotifier {
         await _configsPath.create(recursive: true);
       }
       await _loadConfigs();
-      await _cleanupOldConfigFiles();
       await _checkVersionsAndInvalidateSchedules();
       logConfigState();
     } catch (e, stackTrace) {
@@ -93,129 +87,10 @@ class ScheduleConfigService extends ChangeNotifier {
     }
   }
 
-  Future<List<DutyScheduleConfig>> _loadConfigFiles() async {
-    final List<DutyScheduleConfig> configs = [];
-    final Map<String, DutyScheduleConfig> configsByName = {};
-
-    try {
-      AppLogger.i('Loading schedule configs from assets and app directory');
-
-      // First, always copy the latest versions from assets to app directory
-      await _syncAssetsToAppDirectory();
-
-      // Then load from app directory (which now has the latest versions)
-      final files = await _configsPath.list().toList();
-      AppLogger.i('Found ${files.length} files in app directory');
-
-      for (final file in files) {
-        if (file is File && file.path.endsWith('.json')) {
-          try {
-            final jsonString = await file.readAsString();
-            final json = jsonDecode(jsonString) as Map<String, dynamic>;
-            final config = DutyScheduleConfig.fromMap(json);
-
-            // Only overwrite if this config has a higher version or if no config exists yet
-            final existingConfig = configsByName[config.name];
-            if (existingConfig == null ||
-                _compareVersions(config.version, existingConfig.version) > 0) {
-              configsByName[config.name] = config;
-              AppLogger.i(
-                'Loaded config from app directory: ${config.name} (version ${config.version})',
-              );
-            } else {
-              // Delete the older file since we have a newer version
-              AppLogger.i(
-                'Deleting outdated config file: ${file.path} (version ${config.version}, newer version ${existingConfig.version} exists)',
-              );
-              await file.delete();
-            }
-          } catch (e) {
-            AppLogger.e('Error loading config file ${file.path}: $e');
-          }
-        }
-      }
-
-      // Convert map values to list
-      configs.addAll(configsByName.values);
-      AppLogger.i('Total configs loaded: ${configs.length}');
-    } catch (e) {
-      AppLogger.e('Error loading config files', e);
-    }
-    return configs;
-  }
-
-  /// Gets list of schedule asset files using modern AssetManifest API
-  /// Falls back to hardcoded list if AssetManifest is not available
-  Future<List<String>> _getScheduleAssetFiles() async {
-    try {
-      // Try modern AssetManifest API first
-      final assetManifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-      final allAssets = assetManifest.listAssets();
-      final scheduleFiles = allAssets
-          .where((String key) => key.startsWith('assets/schedules/'))
-          .where((String key) => key.endsWith('.json'))
-          .toList();
-
-      AppLogger.i(
-        'Found ${scheduleFiles.length} schedule files using AssetManifest API',
-      );
-      return scheduleFiles;
-    } catch (e) {
-      // Fallback to hardcoded list if AssetManifest is not available
-      AppLogger.w('AssetManifest API not available, using fallback list: $e');
-      AppLogger.i(
-        'Using fallback list with ${_fallbackScheduleAssets.length} schedule files',
-      );
-      return _fallbackScheduleAssets;
-    }
-  }
-
-  /// Syncs all schedule config files from assets to app directory
-  /// This ensures the app directory always has the latest versions
-  Future<void> _syncAssetsToAppDirectory() async {
-    try {
-      AppLogger.i('Syncing schedule configs from assets to app directory');
-
-      // Get schedule asset files using modern API with fallback
-      final scheduleFiles = await _getScheduleAssetFiles();
-
-      AppLogger.i('Found ${scheduleFiles.length} schedule files in assets');
-
-      int copiedCount = 0;
-      for (final assetFile in scheduleFiles) {
-        try {
-          // Load the asset file
-          final jsonString = await rootBundle.loadString(assetFile);
-          final json = jsonDecode(jsonString) as Map<String, dynamic>;
-          final config = DutyScheduleConfig.fromMap(json);
-
-          // Save to app directory
-          final fileName = path.basename(assetFile);
-          final configFile = File(path.join(_configsPath.path, fileName));
-
-          // Always overwrite existing files to ensure we have the latest version
-          if (configFile.existsSync()) {
-            await configFile.delete();
-          }
-          await configFile.writeAsString(jsonString);
-
-          AppLogger.i(
-            'Synced config from assets: ${config.name} (version ${config.version})',
-          );
-          copiedCount++;
-        } catch (e) {
-          AppLogger.e('Error syncing config file $assetFile: $e');
-        }
-      }
-
-      AppLogger.i(
-        'Successfully synced $copiedCount config files from assets to app directory',
-      );
-    } catch (e, stackTrace) {
-      AppLogger.e('Error syncing assets to app directory', e, stackTrace);
-      // Don't rethrow - we want to continue with whatever configs we can load
-    }
-  }
+  Future<List<DutyScheduleConfig>> _loadConfigFiles() async =>
+      (await VoiceConfigCatalog(
+        directory: _configsPath,
+      ).load()).map(config_mapper.toDataConfig).toList();
 
   Future<void> saveConfig(DutyScheduleConfig config) async {
     try {
@@ -244,49 +119,6 @@ class ScheduleConfigService extends ChangeNotifier {
       return -((-a + b - 1) ~/ b);
     }
     return a ~/ b;
-  }
-
-  /// Compares two version strings (e.g., "1.2" vs "1.0")
-  /// Returns: 1 if version1 > version2, -1 if version1 < version2, 0 if equal
-  /// Handles version strings with non-numeric parts (e.g., "1.2-beta", "2.0.0-rc1")
-  int _compareVersions(String version1, String version2) {
-    final parts1 = _parseVersionParts(version1);
-    final parts2 = _parseVersionParts(version2);
-
-    final maxLength = parts1.length > parts2.length
-        ? parts1.length
-        : parts2.length;
-
-    for (int i = 0; i < maxLength; i++) {
-      final v1 = i < parts1.length ? parts1[i] : 0;
-      final v2 = i < parts2.length ? parts2[i] : 0;
-
-      if (v1 > v2) return 1;
-      if (v1 < v2) return -1;
-    }
-
-    return 0;
-  }
-
-  /// Parses version string parts, handling non-numeric suffixes
-  /// Extracts only the numeric part from each version segment
-  /// Examples: "1.2-beta" -> [1, 2], "2.0.0-rc1" -> [2, 0, 0]
-  List<int> _parseVersionParts(String version) {
-    try {
-      return version.split('.').map((part) {
-        // Extract only the numeric part from each segment
-        final match = RegExp(r'^\d+').firstMatch(part);
-        if (match != null) {
-          return int.parse(match.group(0)!);
-        }
-        // If no numeric part found, default to 0
-        return 0;
-      }).toList();
-    } catch (e) {
-      AppLogger.w('Failed to parse version parts for "$version": $e');
-      // Return a default version (0.0.0) if parsing fails
-      return [0];
-    }
   }
 
   Future<List<Schedule>> generateSchedulesForConfig(
@@ -654,91 +486,6 @@ class ScheduleConfigService extends ChangeNotifier {
     }
   }
 
-  Future<void> _cleanupOldConfigFiles() async {
-    try {
-      AppLogger.i('Cleaning up old config files');
-
-      // Since we now always sync from assets, we can be more aggressive in cleanup
-      // Delete any files that are not in the current assets
-      final scheduleAssetFiles = await _getScheduleAssetFiles();
-      final assetConfigNames = scheduleAssetFiles
-          .map((String key) => path.basenameWithoutExtension(key))
-          .toList();
-
-      // Also get the config names from assets to detect duplicates
-      final Map<String, String> configNameToFileName = {};
-
-      // Build a map of config names to their asset file names
-      for (final assetFile in scheduleAssetFiles) {
-        try {
-          final jsonString = await rootBundle.loadString(assetFile);
-          final json = jsonDecode(jsonString) as Map<String, dynamic>;
-          final configName = json['meta']['name'] as String;
-          final fileName = path.basenameWithoutExtension(assetFile);
-          configNameToFileName[configName] = fileName;
-        } catch (e) {
-          AppLogger.w('Error reading asset file $assetFile during cleanup: $e');
-        }
-      }
-
-      final files = await _configsPath.list().toList();
-      int deletedCount = 0;
-      for (final file in files) {
-        if (file is File && file.path.endsWith('.json')) {
-          final fileName = path.basenameWithoutExtension(file.path);
-          bool shouldDelete = false;
-
-          // Delete if file name is not in assets
-          if (!assetConfigNames.contains(fileName)) {
-            shouldDelete = true;
-            AppLogger.i(
-              'Deleting obsolete config file (not in assets): ${file.path}',
-            );
-          } else {
-            // Check if this file has a config name that conflicts with assets
-            try {
-              final jsonString = await file.readAsString();
-              final json = jsonDecode(jsonString) as Map<String, dynamic>;
-              final configName = json['meta']['name'] as String;
-              final configVersion = json['version'] as String;
-              final expectedFileName = configNameToFileName[configName];
-
-              if (expectedFileName != null && expectedFileName != fileName) {
-                shouldDelete = true;
-                AppLogger.i(
-                  'Deleting duplicate config file (name conflict): ${file.path} (config: $configName, expected file: $expectedFileName)',
-                );
-              } else if (expectedFileName != null &&
-                  expectedFileName == fileName) {
-                // This is the correct asset file, but check if it's outdated
-                // We'll let the version comparison in _loadConfigFiles handle this
-                AppLogger.d(
-                  'Keeping asset file: ${file.path} (config: $configName, version: $configVersion)',
-                );
-              }
-            } catch (e) {
-              AppLogger.w(
-                'Error reading config file ${file.path} during cleanup: $e',
-              );
-              shouldDelete = true;
-            }
-          }
-
-          if (shouldDelete) {
-            await file.delete();
-            deletedCount++;
-          }
-        }
-      }
-      AppLogger.i(
-        'Cleanup of old config files completed. Deleted $deletedCount obsolete files.',
-      );
-    } catch (e, stackTrace) {
-      AppLogger.e('Error cleaning up old config files', e, stackTrace);
-    }
-  }
-
-  /// Saves generated schedules to the database
   Future<void> _saveSchedulesToDatabase(List<Schedule> schedules) async {
     try {
       final db = await _databaseService.database;

@@ -9,6 +9,7 @@ import 'package:dienstplan/domain/entities/rhythm.dart' as domain_rhythm;
 domain.DutyScheduleConfig toDomainConfig(data_dsc.DutyScheduleConfig input) {
   return domain.DutyScheduleConfig(
     version: input.version,
+    voiceMetadata: input.voiceMetadata,
     meta: toDomainMeta(input.meta),
     dutyTypes: input.dutyTypes.map(
       (key, value) => MapEntry(key, toDomainDutyType(value)),
@@ -24,6 +25,7 @@ domain.DutyScheduleConfig toDomainConfig(data_dsc.DutyScheduleConfig input) {
 data_dsc.DutyScheduleConfig toDataConfig(domain.DutyScheduleConfig input) {
   return data_dsc.DutyScheduleConfig(
     version: input.version,
+    voiceMetadata: input.voiceMetadata,
     meta: toDataMeta(input.meta),
     dutyTypes: input.dutyTypes.map(
       (key, value) => MapEntry(key, toDataDutyType(value)),
