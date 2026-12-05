@@ -5,7 +5,11 @@ struct DienstplanShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AskDienstplanIntent(),
-            phrases: ["\(\.$question) in \(.applicationName)", "Frage \(.applicationName) nach \(\.$question)"],
+            phrases: [
+                "\(.applicationName) fragen",
+                "\(\.$question) in \(.applicationName)",
+                "Frage \(.applicationName) nach \(\.$question)"
+            ],
             shortTitle: "Dienstplan fragen",
             systemImageName: "calendar"
         )
