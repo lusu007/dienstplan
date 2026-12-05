@@ -869,8 +869,7 @@
   "discardChangesMessage": "Deine ungespeicherten Änderungen gehen dabei verloren.",
   "keepEditing": "Weiter bearbeiten",
   "discardChanges": "Verwerfen",
-  "voicePlanPrefix": "Laut hinterlegtem Gruppenplan:",
-  "voiceNextOwn": "Dein nächster Dienst ist am {date}: {duty}.",
+  "voiceNextOwn": "Du hast {date} laut Plan wieder {duty}.",
   "@voiceNextOwn": {
     "placeholders": {
       "date": {
@@ -881,7 +880,7 @@
       }
     }
   },
-  "voiceNextPartner": "Der nächste Dienst deines Partners ist am {date}: {duty}.",
+  "voiceNextPartner": "Dein Partner hat {date} laut Plan wieder {duty}.",
   "@voiceNextPartner": {
     "placeholders": {
       "date": {
@@ -911,7 +910,7 @@
   "voiceTodayFree": "Heute hast du laut Plan frei.",
   "voiceTodayPartnerFree": "Heute hat dein Partner laut Plan frei.",
   "voiceTodayCommonFree": "Heute habt ihr laut Plan gemeinsam frei.",
-  "voiceDutyLine": "{date}: {duty}.",
+  "voiceDutyLine": "Du hast {date} laut Plan {duty}.",
   "@voiceDutyLine": {
     "placeholders": {
       "date": {
@@ -922,21 +921,24 @@
       }
     }
   },
-  "voiceGroupLine": "{date}, {duty}: {groups}.",
+  "voiceGroupLine": "{groups} {count, plural, one{hat} other{haben}} {date} laut Plan {duty}.",
   "@voiceGroupLine": {
     "placeholders": {
+      "groups": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
       "date": {
         "type": "String"
       },
       "duty": {
         "type": "String"
-      },
-      "groups": {
-        "type": "String"
       }
     }
   },
-  "voiceCount": "Ab morgen sind bis zum {date} noch {count} Dienste eingetragen.",
+  "voiceCount": "Bis {date} hast du laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.",
   "@voiceCount": {
     "placeholders": {
       "date": {
@@ -947,7 +949,7 @@
       }
     }
   },
-  "voicePartnerCount": "Für deinen Partner sind ab morgen bis zum {date} noch {count} Dienste eingetragen.",
+  "voicePartnerCount": "Bis {date} hat dein Partner laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.",
   "@voicePartnerCount": {
     "placeholders": {
       "date": {
@@ -958,7 +960,7 @@
       }
     }
   },
-  "voiceFreeRange": "Laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "voiceFreeRange": "Du hast von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.",
   "@voiceFreeRange": {
     "placeholders": {
       "start": {
@@ -972,7 +974,7 @@
       }
     }
   },
-  "voicePartnerFreeRange": "Dein Partner hat laut Plan frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "voicePartnerFreeRange": "Dein Partner hat von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.",
   "@voicePartnerFreeRange": {
     "placeholders": {
       "start": {
@@ -986,7 +988,7 @@
       }
     }
   },
-  "voiceCommonRange": "Laut Plan gemeinsam frei: {start} bis {end}, insgesamt {count} Kalendertage.",
+  "voiceCommonRange": "Ihr habt von {start} bis {end} laut Plan gemeinsam frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.",
   "@voiceCommonRange": {
     "placeholders": {
       "start": {
@@ -1000,8 +1002,8 @@
       }
     }
   },
-  "voiceOpenRange": "Wann der freie Zeitraum endet, ist offen.",
-  "voiceNoMatch": "Bis zum {date} wurde kein passender Eintrag gefunden.",
+  "voiceOpenRange": "Wie es danach weitergeht, kann ich dir noch nicht sagen.",
+  "voiceNoMatch": "Bis {date} finde ich dafür keinen Eintrag in deinem Plan.",
   "@voiceNoMatch": {
     "placeholders": {
       "date": {
@@ -1009,25 +1011,14 @@
       }
     }
   },
-  "voiceNoGroup": "Für diese Schicht ist keine Dienstgruppe eingetragen.",
-  "voiceReference": "Bezugsdienst: {date}, {duty}.",
-  "@voiceReference": {
-    "placeholders": {
-      "date": {
-        "type": "String"
-      },
-      "duty": {
-        "type": "String"
-      }
-    }
-  },
+  "voiceNoGroup": "Für diese Schicht finde ich im Plan keine Dienstgruppe.",
   "voiceNeedsSetup": "Bitte richte zuerst deinen Dienstplan in der App ein.",
   "voiceNeedsPartner": "Bitte hinterlege zuerst den Dienstplan und die Dienstgruppe deines Partners.",
-  "voiceClarify": "Bitte gib ein eindeutiges Datum, eine bekannte Dienstgruppe oder einen bekannten Diensttyp an.",
-  "voiceIncomplete": "Die Dienstplandaten sind für diese Frage nicht vollständig verfügbar.",
-  "voiceUnsupported": "Für diesen Dienst ist keine eindeutige Schichtfolge hinterlegt.",
-  "voiceFailed": "Die Dienstplanabfrage konnte nicht beantwortet werden.",
-  "voiceGroupContext": "Gruppe {group}:",
+  "voiceClarify": "Welches Datum, welche Dienstgruppe oder welchen Diensttyp meinst du?",
+  "voiceIncomplete": "Mir fehlen gerade die Plandaten, um dir das sicher zu sagen.",
+  "voiceUnsupported": "Im Plan steht nicht eindeutig, welche Schicht direkt davor oder danach kommt.",
+  "voiceFailed": "Ich kann deinen Dienstplan gerade nicht abfragen. Versuch es bitte noch einmal.",
+  "voiceGroupContext": "Gruppe {group}",
   "@voiceGroupContext": {
     "placeholders": {
       "group": {
@@ -1035,9 +1026,12 @@
       }
     }
   },
-  "voiceNextGroup": "Der nächste Dienst dieser Gruppe ist am {date}: {duty}.",
+  "voiceNextGroup": "{group} hat {date} laut Plan wieder {duty}.",
   "@voiceNextGroup": {
     "placeholders": {
+      "group": {
+        "type": "String"
+      },
       "date": {
         "type": "String"
       },
@@ -1046,16 +1040,19 @@
       }
     }
   },
-  "voiceTodayGroup": "Heute: {duty}.",
+  "voiceTodayGroup": "{group} hat heute {duty}.",
   "@voiceTodayGroup": {
     "placeholders": {
+      "group": {
+        "type": "String"
+      },
       "duty": {
         "type": "String"
       }
     }
   },
-  "voiceTodayGroupFree": "Diese Gruppe hat heute laut Plan frei.",
-  "voiceOpenFreeRange": "Laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "voiceTodayGroupFree": "{group} hat heute laut Plan frei.",
+  "voiceOpenFreeRange": "Du hast ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.",
   "@voiceOpenFreeRange": {
     "placeholders": {
       "start": {
@@ -1069,7 +1066,7 @@
       }
     }
   },
-  "voicePartnerOpenFreeRange": "Dein Partner hat laut Plan ab {start} mindestens {count} freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "voicePartnerOpenFreeRange": "Dein Partner hat ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.",
   "@voicePartnerOpenFreeRange": {
     "placeholders": {
       "start": {
@@ -1083,7 +1080,7 @@
       }
     }
   },
-  "voiceCommonOpenRange": "Laut Plan ab {start} mindestens {count} gemeinsame freie Kalendertage, bis einschließlich {end} bestätigt.",
+  "voiceCommonOpenRange": "Ihr habt ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} gemeinsam frei. Das ist bis {end} bestätigt.",
   "@voiceCommonOpenRange": {
     "placeholders": {
       "start": {
@@ -1094,6 +1091,391 @@
       },
       "end": {
         "type": "String"
+      }
+    }
+  },
+  "@voiceTodayGroupFree": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePartnerDutyLine": "Dein Partner hat {date} laut Plan {duty}.",
+  "@voicePartnerDutyLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceGroupDutyLine": "{group} hat {date} laut Plan {duty}.",
+  "@voiceGroupDutyLine": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceAfterGroupLine": "Direkt danach {count, plural, one{hat} other{haben}} {groups} {date} {duty}.",
+  "@voiceAfterGroupLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groups": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceBeforeGroupLine": "Direkt davor {count, plural, one{hat} other{haben}} {groups} {date} {duty}.",
+  "@voiceBeforeGroupLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groups": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceGroupFreeRange": "{group} hat von {start} bis {end} laut Plan frei. Das {count, plural, one{ist ein Tag} other{sind {count} Tage}}.",
+  "@voiceGroupFreeRange": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceGroupOpenFreeRange": "{group} hat ab {start} laut Plan mindestens {count, plural, one{einen Tag} other{{count} Tage}} frei. Das ist bis {end} bestätigt.",
+  "@voiceGroupOpenFreeRange": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceFreeDay": "Du hast {date} laut Plan frei.",
+  "@voiceFreeDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePartnerFreeDay": "Dein Partner hat {date} laut Plan frei.",
+  "@voicePartnerFreeDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCommonFreeDay": "Ihr habt {date} laut Plan gemeinsam frei.",
+  "@voiceCommonFreeDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceGroupFreeDay": "{group} hat {date} laut Plan frei.",
+  "@voiceGroupFreeDay": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceRemainingMonthCount": "{count, plural, =0{Ab morgen hast du diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hast du diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hast du diesen Monat laut Plan noch {count} Dienste.}}",
+  "@voiceRemainingMonthCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voicePartnerRemainingMonthCount": "{count, plural, =0{Ab morgen hat dein Partner diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hat dein Partner diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hat dein Partner diesen Monat laut Plan noch {count} Dienste.}}",
+  "@voicePartnerRemainingMonthCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceGroupRemainingMonthCount": "{count, plural, =0{Ab morgen hat {group} diesen Monat laut Plan keinen Dienst mehr.} one{Ab morgen hat {group} diesen Monat laut Plan noch einen Dienst.} other{Ab morgen hat {group} diesen Monat laut Plan noch {count} Dienste.}}",
+  "@voiceGroupRemainingMonthCount": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceGroupCount": "Bis {date} hat {group} laut Plan {count, plural, one{einen Dienst} other{{count} Dienste}}.",
+  "@voiceGroupCount": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceOnDate": "am {date}",
+  "@voiceOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceUntilDate": "zum {date}",
+  "@voiceUntilDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceJoinNames": "{before} und {last}",
+  "@voiceJoinNames": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceDateToday": "heute",
+  "voiceDateTomorrow": "morgen",
+  "voiceDateDayAfterTomorrow": "übermorgen",
+  "voiceDateYesterday": "gestern",
+  "voiceGroupNoMatch": "Bis {date} finde ich dafür keinen Eintrag im Plan für {group}.",
+  "@voiceGroupNoMatch": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePartnerNoMatch": "Bis {date} finde ich dafür keinen Eintrag im Plan deines Partners.",
+  "@voicePartnerNoMatch": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePastDutyLine": "Du hattest {date} laut Plan {duty}.",
+  "@voicePastDutyLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePartnerPastDutyLine": "Dein Partner hatte {date} laut Plan {duty}.",
+  "@voicePartnerPastDutyLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceGroupPastDutyLine": "{group} hatte {date} laut Plan {duty}.",
+  "@voiceGroupPastDutyLine": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voicePastGroupLine": "{groups} {count, plural, one{hatte} other{hatten}} {date} laut Plan {duty}.",
+  "@voicePastGroupLine": {
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceAfterPastGroupLine": "Direkt danach {count, plural, one{hatte} other{hatten}} {groups} {date} {duty}.",
+  "@voiceAfterPastGroupLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groups": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceBeforePastGroupLine": "Direkt davor {count, plural, one{hatte} other{hatten}} {groups} {date} {duty}.",
+  "@voiceBeforePastGroupLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "groups": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "duty": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNoCommonFreeDays": "Bis {date} habt ihr laut Plan keinen gemeinsamen freien Tag.",
+  "@voiceNoCommonFreeDays": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceNoRemainingMonth": "Nach heute hast du diesen Monat laut Plan keinen Dienst mehr.",
+  "voicePartnerNoRemainingMonth": "Nach heute hat dein Partner diesen Monat laut Plan keinen Dienst mehr.",
+  "voiceGroupNoRemainingMonth": "Nach heute hat {group} diesen Monat laut Plan keinen Dienst mehr.",
+  "@voiceGroupNoRemainingMonth": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceWeekCount": "Diese Woche hast du laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voiceWeekCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voicePartnerWeekCount": "Diese Woche hat dein Partner laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voicePartnerWeekCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceGroupWeekCount": "Diese Woche hat {group} laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voiceGroupWeekCount": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceWeekendCount": "Dieses Wochenende hast du laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voiceWeekendCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voicePartnerWeekendCount": "Dieses Wochenende hat dein Partner laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voicePartnerWeekendCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voiceGroupWeekendCount": "Dieses Wochenende hat {group} laut Plan insgesamt {count, plural, =0{keinen Dienst} one{einen Dienst} other{{count} Dienste}}.",
+  "@voiceGroupWeekendCount": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
       }
     }
   }

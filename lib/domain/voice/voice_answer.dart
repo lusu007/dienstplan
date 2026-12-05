@@ -48,6 +48,9 @@ class VoiceAnswer {
     this.subject = VoiceSubject.self,
     this.allGroups = false,
     this.subjectName,
+    this.asOfDate,
+    this.direction,
+    this.period,
     List<VoiceDuty> todayDuties = const [],
     List<VoiceDuty> duties = const [],
     this.referenceDuty,
@@ -64,6 +67,10 @@ class VoiceAnswer {
   final VoiceSubject subject;
   final bool allGroups;
   final String? subjectName;
+  // Frozen query context for phrasing; the structured wire answer stays unchanged.
+  final DateTime? asOfDate;
+  final ShiftDirection? direction;
+  final VoicePeriod? period;
   final List<VoiceDuty> todayDuties, duties;
   final VoiceDuty? referenceDuty;
   final DateTime? periodStart, periodEnd, searchedThrough;

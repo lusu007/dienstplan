@@ -26,6 +26,7 @@ void main() {
     expect(text, contains('Heute'));
     expect(text, contains('Frühdienst'));
     expect(text, contains('Nachtdienst'));
+    expect(text, contains('morgen'));
     expect(text.toLowerCase(), contains('laut'));
     expect(text, isNot(contains('Uhr')));
     expect((responses.first['answer'] as Map)['duties'], isNotEmpty);
@@ -79,8 +80,8 @@ void main() {
           'date': '2026-12-04',
         },
       });
-      expect(answer['spokenText'], contains('A.'));
-      expect(answer['spokenText'], contains('B.'));
+      expect(answer['spokenText'], contains('Gruppe A'));
+      expect(answer['spokenText'], contains('Gruppe B'));
     },
   );
   test('explicit group answer names the group rather than the user', () async {
