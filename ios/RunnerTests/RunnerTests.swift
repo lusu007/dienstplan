@@ -23,7 +23,7 @@ class RunnerTests: XCTestCase {
     XCTAssertTrue(scene.delegate is FlutterSceneDelegate)
     let controller = try XCTUnwrap(scene.windows
       .compactMap { $0.rootViewController as? FlutterViewController }.first)
-    XCTAssertEqual(controller.engine?.hasPlugin("SqflitePlugin"), true)
+    XCTAssertTrue(controller.engine.hasPlugin("SqflitePlugin"))
   }
 
   @available(iOS 16.0, *)

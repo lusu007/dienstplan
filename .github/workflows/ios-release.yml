@@ -139,6 +139,7 @@ jobs:
           echo "${{ secrets.PROVISIONING_PROFILE }}" | base64 -D > dist_profile.mobileprovision
 
           security create-keychain -p "" build.keychain
+          echo "KEYCHAIN_CREATED=true" >> "$GITHUB_ENV"
           security default-keychain -s build.keychain
           security unlock-keychain -p "" build.keychain
           security import dist_cert.p12 -k build.keychain -P "${{ secrets.DIS_CERTIFICATE_PASSWORD }}" -T /usr/bin/codesign
@@ -351,4 +352,6 @@ jobs:
             rm -f "$PROFILE_PATH"
           fi
           rm -rf build/
-          security delete-keychain build.keychain
+          if [ "${KEYCHAIN_CREATED:-false}" = true ]; then
+            security delete-keychain build.keychain
+          fi
