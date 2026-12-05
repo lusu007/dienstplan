@@ -6,9 +6,24 @@ import XCTest
 
 class RunnerTests: XCTestCase {
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/documentation/xctest for more information about using XCTest.
+  @MainActor
+  func testAppLaunchCreatesFlutterSceneAndRegistersPlugins() async throws {
+    for _ in 0..<150 {
+      let hasFlutterWindow = UIApplication.shared.connectedScenes
+        .compactMap { $0 as? UIWindowScene }
+        .flatMap { $0.windows }
+        .contains { $0.rootViewController is FlutterViewController }
+      if hasFlutterWindow { break }
+      try await Task.sleep(nanoseconds: 100_000_000)
+    }
+
+    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .first { $0.windows.contains { $0.rootViewController is FlutterViewController } })
+    XCTAssertTrue(scene.delegate is FlutterSceneDelegate)
+    let controller = try XCTUnwrap(scene.windows
+      .compactMap { $0.rootViewController as? FlutterViewController }.first)
+    XCTAssertEqual(controller.engine?.hasPlugin("SqflitePlugin"), true)
   }
 
   @available(iOS 16.0, *)

@@ -83,6 +83,56 @@ jobs:
           echo "version=$BUILD_NAME" >> "$GITHUB_OUTPUT"
           echo "Version: $BUILD_NAME ($BUILD_NUMBER)"
 
+      - name: Test iOS app startup in simulator
+        run: |
+          flutter build ios --simulator --debug --no-codesign
+          SIMULATOR_ID="$(python3 <<'PYTHON'
+          import json
+          import subprocess
+
+          def simctl_list(kind):
+              return json.loads(subprocess.check_output(
+                  ["xcrun", "simctl", "list", kind, "--json"], text=True))
+
+          runtimes = simctl_list("runtimes")["runtimes"]
+          devices = simctl_list("devices")["devices"]
+          candidates = []
+          for runtime in runtimes:
+              version = tuple(int(part) for part in runtime["version"].split("."))
+              if (not runtime.get("isAvailable") or version[0] < 27
+                  or ".iOS-" not in runtime["identifier"]):
+                  continue
+              for device in devices.get(runtime["identifier"], []):
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      candidates.append((version, device["udid"]))
+          if not candidates:
+              raise SystemExit("An available iOS 27+ iPhone simulator is required")
+          print(max(candidates)[1])
+          PYTHON
+          )"
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner -configuration Debug \
+            -destination "id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath build/ios-startup-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO > build/ios-startup-tests.log 2>&1 || {
+              tail -n 120 build/ios-startup-tests.log
+              exit 1
+            }
+          tail -n 30 build/ios-startup-tests.log
+
+      - name: Preserve iOS startup test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-startup-tests-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            build/ios-startup-tests.xcresult
+            build/ios-startup-tests.log
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: 🔑 Setup iOS Code Signing
         run: |
           echo "${{ secrets.DIS_CERTIFICATE_BASE64 }}" | base64 -D > dist_cert.p12
