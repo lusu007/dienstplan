@@ -59,7 +59,7 @@ dependencies:
   dart_flutter_version: ^1.0.61
   file_saver: ^0.7.0
   open_file: ^4.0.0
-  flutter_markdown_plus: ^1.0.12
+  flutter_markdown_plus: ^1.1.0
   liquid_glass_widgets: 1.16.1
   material_ui: ^1.12.0
   cupertino_ui: ^1.1.7
