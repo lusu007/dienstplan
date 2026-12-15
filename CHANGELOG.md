@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.2](https://github.com/lusu007/dienstplan/compare/v0.21.1...v0.21.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **ios:** persist project migrations and update IPA export ([#524](https://github.com/lusu007/dienstplan/issues/524)) ([430ce70](https://github.com/lusu007/dienstplan/commit/430ce706d6a0d65c75f7bf07f513880c55ac6dda))
+* **ios:** remove unused flavor setup ([#526](https://github.com/lusu007/dienstplan/issues/526)) ([b65ad6d](https://github.com/lusu007/dienstplan/commit/b65ad6d0bda4c531154bffe542e8e8245e1d4a0a))
+
 ## [0.21.1](https://github.com/lusu007/dienstplan/compare/v0.21.0...v0.21.1) (2026-12-03)
 
 
